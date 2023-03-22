@@ -1,1 +1,1 @@
-Welcome to the DelphiBigNumbers wiki!
+The wiki is being pulled from the article sources provided by [Rudy on his website](http://rvelthuis.de) and will be updated here as necessary.

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="generator" content="Jekyll content generator" />
+  <title>Rudy's Delphi Corner - Decimals unit</title>
+  <meta name="Author" content="Rudy Velthuis" />
+  <meta name="keywords" content="Embarcadero Delphi C++Builder programming components articles programs free source code links" />
+<!--[if lt IE 9]><!-->
+  <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+<!--<![endif]-->
+  <link rel="shortcut icon" href="../favicon.ico" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-print.css" media="print" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-style.css" media="screen" />
+</head>
+
+<body>
+  <div id="horizon">
+    <header><div id="header">
+      <div id="rotterdam" title="Maasvlakte container port, Port of Rotterdam, Netherlands, as seen from CMA CGM Magellan">
+        <p>Rudy's <span>Delphi</span> Corner</p>
+      </div>
+    </div></header>
+
+<!-- Main navigation -->
+    
+    <nav><div id="nav">
+      <ul id="navul">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../articles/index.html">Articles</a></li>
+        <li><a href="../downloads.html">Downloads</a>
+          <ul>
+            <li><a href="../programs/index.html">Free code</a></li>
+            <li><a href="../downloads.html">All downloads</a></li>
+          </ul>
+        </li>
+
+        <li><a href="../links.html">Links</a>
+          <ul>
+            <li><a href="../links.html">General</a></li>
+            <li><a href="../blogs.html">Blogs</a></li>
+          </ul>
+        </li>
+        <li><a href="../personal.html">About</a>
+          <ul>
+            <li><a href="../personal.html">Rudy</a></li>
+            <li><a href="../delphi.html">Delphi</a></li>
+            <li><a href="../teamb.html">TeamB</a></li>
+            <li><a href="../jedi.html">Project JEDI</a></li>
+          </ul>
+        </li>
+        <li><a href="../credits.html">Credits</a></li>
+      </ul>
+    </div></nav>
+    
+    <article><div id="main">
+      <div id="maintext">
+        <div id="maintextcontents">
+
+<!-- Secondary navigation -->
+
+<div id="sidebar">
+<h4>Related</h4>
+<ul>
+  <li><a href="bigdecimals.html">BigDecimals</a></li>
+  <li><a href="bigintegers.html">BigIntegers</a></li>
+  <li><a href="../articles/articles-floats.html">Floating point numbers</a></li>
+</ul>
+  <h4>See also</h4>
+  <ul>
+    <li><a href="../index.html">Home</a></li>
+    <li><a href="../articles/index.html">Articles</a></li>
+    <li><a href="../programs/index.html">Free code</a></li>
+    <li><a href="../downloads.html">Downloads</a></li>
+  </ul>
+  <h4>Links</h4>
+  <ul>
+    <li><a href="../links.html">My Delphi links</a></li>
+    <li><a href="../blogs.html">My blog links</a></li>
+    <li><a href="http://rvelthuis.blogspot.de/">My blog</a></li>
+  </ul>
+</div>
+
+<!-- Content -->
+
+<div id="top"></div>
+
+<h1>Decimals unit</h1>
+<p><a href="../zips/decimals.zip" class="download">Download</a></p>
+<p class="notabene"><strong>UPDATE</strong>: If you downloaded a version from before <strong>July 1, 2010</strong>, please download the <a href="../zips/decimals.zip">new version 2.0</a>. It was improved and made faster. The files uploaded May 21 were apparently still not good enough, see <a href="#update">below</a></p>
+<p>To calculate non-integral numbers, most programming languages provide floating point types. These are usually fast, because they often are FPU-supported, but there are quite a few problems with their accuracy. More about the problems you can expect can be found in my article about <a href="../articles/articles-floats.html">Floating Point Numbers</a>.</p>
+<p>In Microsoft .NET, there is a type, called <var>Decimal</var> that is not <abbr title="Floating Point Unit">FPU</abbr>-supported, but very accurate in a defined range. The <var>Decimals</var> unit tries to emulate this type as well as possible, in Delphi (and a lot of assembler). The internal format is exactly the same, but the routines that manipulate the bits were entirely written by me.</p>
+<p class="notabene">Currently, this is a Win32 type only. Most important routines are in 32 bit assembler. I intend to write a 64 bit assembler version of these routines too, and even a &#8220;PUREPASCAL&#8221; (i.e. no assembler) version.</p>
+<h2>The Decimal type</h2>
+<p>Unlike the FPU-supported types, this type uses a decimal &#8220;exponent&#8221;, although in this case the exponent is more like a scaling factor, and has a range of 0..28. The mantissa is binary, but much larger than that of the FPU types: it contains 96 bits. The sign bit is stored separately. The exact format is like this:</p>
+<!-- 10% 30% 60% --><table>
+	<tr>
+		<th>Bits</th>
+		<th>Function</th>
+		<th>Comments</th>
+	</tr>
+	<tr>
+		<td>000..095</td>
+		<td>Mantissa</td>
+		<td>Unsigned 96 bit integer</td>
+	</tr>
+	<tr>
+		<td>096..111</td>
+		<td>Reserved</td>
+		<td>Must be 0</td>
+	</tr>
+	<tr>
+		<td>112..116</td>
+		<td>Scale</td>
+		<td>Range 0..28, where 0 stands for &times;&nbsp;10<sup>0</sup> and 28 stands for &times;&nbsp;10<sup>&minus;28</sup></td>
+	</tr>
+	<tr>
+		<td>117..126</td>
+		<td>Reserved</td>
+		<td>Must be 0</td>
+	</tr>
+	<tr>
+		<td>127</td>
+		<td>Sign bit</td>
+		<td>1 = negative, 0 = positive</td>
+	</tr>
+</table>
+<p>Unlike most other floating point types, this type has a different format for values like 0.1 and 0.1000. The first value is stored as mantissa 1 and a scaling factor of 1 (i.e. as 1&nbsp;&times;&nbsp;10<sup>&minus;1</sup>). The second is stored as 1000 with a scaling factor of 4 (i.e. as 1000&nbsp;&times;&nbsp;10<sup>&minus;4</sup>), etc. In other words, this type &#8220;remembers&#8221;, as much as possible, the number of decimals entered. Of course, if you multiply or divide, you will get more decimals.</p>
+<p>Although values like 0.123 and 0.1230000 are stored differently, the comparison routines and operators recognize them as equal.</p>
+<p>The Decimal type is a record type. That enables it to be used like any other numeric type. It has operators for comparison, simple arithmetic like addition, subtraction, multiplication and division, and conversion operators to and from other numeric types.</p>
+<p>A simple code example:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">,</span> <span class="n">C</span><span class="o">:</span> <span class="n">Decimal</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="s">&#39;1.2345&#39;</span><span class="o">;</span> <span class="c1">// I said it was a little simple</span>
+  <span class="n">B</span> <span class="o">:=</span> <span class="s">&#39;3.49&#39;</span><span class="o">;</span>
+  <span class="n">C</span> <span class="o">:=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="s">&#39;C = &#39;</span><span class="o">,</span> <span class="n">C</span><span class="o">.</span><span class="n">ToString</span><span class="p">)</span><span class="o">;</span>
+<span class="k">end</span><span class="o">;</span>
+</pre></div>
+
+<p>The output is, as expected:</p>
+<div class="highlight">
+<pre class="language-text" data-lang="text"><span></span>C = 4.7245
+</pre></div>
+
+<p>Initialization is best done using one of the conversion operators. If you want a specific format, with a specific number of decimals, use the conversion operator that converts from a string:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">myDecimal</span> <span class="o">:=</span> <span class="s">&#39;1.3456&#39;</span><span class="o">;</span>
+</pre></div>
+
+<p>If you want to control the exact contents of the <var>Decimal</var>, you can use the following constructor:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">constructor</span> <span class="nf">Create</span><span class="p">(</span><span class="nb">Lo</span><span class="o">,</span> <span class="n">Mid</span><span class="o">,</span> <span class="nb">Hi</span><span class="o">:</span> <span class="kt">Longword</span><span class="o">;</span> <span class="n">IsNegative</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">Scale</span><span class="o">:</span> <span class="kt">Byte</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>To get the exact contents, you can use the <var>GetBits</var> function.</p>
+<p>Additionally to the functions and operators discussed above, <var>Decimal</var> has a full set of conversion functions and the usual mathematic functions, like <var>Abs</var>, <var>Floor</var>, etc. There is a <var>ToString</var> function that converts the <var>Decimal</var> to a string. The other <var>ToString</var> function that takes a Format string is not functional yet, but is being worked on.</p>
+<p>The simple <var>DecimalDevelopment</var> program shows a few ways to use the type.</p>
+<h2>Speed</h2>
+<p>As I already mentioned, the type is not FPU-supported. This means it is a lot slower than the normal FPU types like <var>Single</var>, <var>Double</var> or <var>Extended</var>. I did my best to make the routines as fast as I could, using assembler everywhere it made sense, but 96 bit multiplications or divisions are not really fast, even when they are done in assembler. This produces the desired results, but I&#8217;m glad about any suggestion to speed up the type. Just <a href="mailto:Rudy%20Velthuis%20%3Carticles@rvelthuis.de%3E?subject=Decimals%20unit">e-mail</a> me.</p>
+<div class="notabene">
+<h3 style="margin-top: 0;" id="update">Update</h3>
+<p>I managed to make the basic math operations (addition, subtraction, multiplication and division) quite a bit faster. Division is about 8 times as fast as it used to be, addition and subtraction are about twice as fast and multiplication is also a little faster (there was not a lot I could do to optimize multiplication anymore). Division uses a totally different algorithm (<var>basecase</var>, see source) and all of the four operations profit from better scaling routines.</p>
+<p>The version from May 21 appeared to be still buggy. So I took some inspiration from some tests I had seen from the Mono project, and did something similar: I created a simple C# program that uses an array with a range of decimal values to calculate the basic operations on each against each other. The result values are written as a Pascal include file that can immediately be included in a Delphi program that runs the same tests using my Decimal code, and checks the results against the generated result arrays. The code of the result generator is included in the <a href="../zips/decimals.zip">decimals.zip</a> file, and so are the test program and the generated include file. The C# program can be compiled with the freely available Microsoft Visual C# Express or a regular Visual C#.</p>
+<p>I changed the code of the Decimals unit thus that now, no error should be generated anymore. In other words, the results produced should be exactly the same as those produced by .NET.</p>
+<p>If you want to enhance the test program with your own values, be sure to simply add the values to the C# program and generate a new include file. That can then be used &#8211; as is &#8211; by the Delphi test program. If you still find any discrepancies, I&#8217;d love to hear about them.</p>
+</div>
+<h2>Conclusion</h2>
+<p>I hope this code is useful to you. If you use some of it, please credit me. If you modify or improve the unit, please send me the modifications.</p>
+<p>I may improve or enhance the unit myself, and I will try to post changes here. But this is not a promise. Please don&#8217;t request features.</p>
+<p><em>Rudy Velthuis</em></p>
+<div class="disclaimer">
+
+<h3>Standard Disclaimer for External Links</h3>
+
+<p>These links are being provided as a convenience and for
+informational purposes only; they do not constitute an endorsement or
+an approval of any of the products, services or opinions of the
+corporation or organization or individual. I bear no responsibility
+for the accuracy, legality or content of the external site or for that
+of subsequent links. Contact the external site for answers to
+questions regarding its content.</p>
+
+<h4>Disclaimer and Copyright</h4>
+
+<p>The coding examples presented here are for illustration purposes
+only. The author takes no responsibility for end-user use. All content
+herein is copyrighted by Rudy Velthuis, and may not be
+reproduced in any form without the author's permission. Source code
+written by Rudy Velthuis presented as download is subject to the
+license in the files.</p>
+
+</div>
+
+
+<!-- /Content -->
+
+        </div>
+
+<!-- Footer-->
+
+        <footer><div id="footer">
+          <div id="validators">
+            <a href="http://validator.w3.org/check?uri=referer">
+              <img src="../images/valid-html5.png" alt="Valid HTML 5!" height="15" width="80" /></a>
+            <a href="http://jigsaw.w3.org/css-validator/">
+              <img src="../images/valid-css.png" alt="Valid CSS!" height="15" width="80" /></a>
+
+    <!-- Begin W3Counter Secure Tracking Code -->
+
+            <script src="https://www.w3counter.com/securetracker.js"></script>
+            <script>
+            //<![CDATA[
+              w3counter(25496);
+            //]]>
+            </script>
+
+            <noscript>
+              <p style="display: inline"><a href="http://www.w3counter.com">
+                <img src="https://www.w3counter.com/tracker.php?id=25496" alt="W3Counter" />
+              </a></p>
+            </noscript>
+
+    <!-- End W3Counter Secure Tracking Code-->
+
+          </div>
+        </div></footer>
+      </div>
+
+<!-- Copyright notice and last update -->
+
+      <div id="copyright">
+        <p><img width="108" height="65" src="../images/teamb-logo.png"
+                                        title="TeamB logo" alt="TeamB logo"></p>
+          <p><a href="http://www.embarcadero.com/products/rad-studio">
+            <img src="../images/MVP_logo_Delphi_100x100_V3.jpg"
+                 alt="Embarcadero MVP for Delphi" title="MVP" /></a></p>
+        <p>
+          <span id="copy-p" class="nowrap">Copyright © 2014</span>
+          <span class="nowrap">by Rudy Velthuis</span></p>
+        <p><span id="date-p" class="nowrap"> </span></p>
+      </div>
+    </div></article>
+  </div>
+
+  <p id="back-to-top">
+    <a href="#top"><span></span>Back to top</a>
+  </p>
+
+  <script src="../js/jquery.min.js"></script>
+  <script src="../js/rdc-menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="generator" content="Jekyll content generator" />
+  <title>Rudy's Delphi Corner - Floating point numbers - Sand or dirt</title>
+  <meta name="Author" content="Rudy Velthuis" />
+  <meta name="keywords" content="Embarcadero Delphi C++Builder programming components articles programs free source code links" />
+<!--[if lt IE 9]><!-->
+  <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+<!--<![endif]-->
+  <link rel="shortcut icon" href="../favicon.ico" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-print.css" media="print" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-style.css" media="screen" />
+</head>
+
+<body>
+  <div id="horizon">
+    <header><div id="header">
+      <div id="chocolatehills" title="Chocolate Hills near Carmen, Bohol, Philippines">
+        <p>Rudy's <span>Delphi</span> Corner</p>
+      </div>
+    </div></header>
+
+<!-- Main navigation -->
+    
+    <nav><div id="nav">
+      <ul id="navul">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../articles/index.html">Articles</a></li>
+        <li><a href="../downloads.html">Downloads</a>
+          <ul>
+            <li><a href="../programs/index.html">Free code</a></li>
+            <li><a href="../downloads.html">All downloads</a></li>
+          </ul>
+        </li>
+
+        <li><a href="../links.html">Links</a>
+          <ul>
+            <li><a href="../links.html">General</a></li>
+            <li><a href="../blogs.html">Blogs</a></li>
+          </ul>
+        </li>
+        <li><a href="../personal.html">About</a>
+          <ul>
+            <li><a href="../personal.html">Rudy</a></li>
+            <li><a href="../delphi.html">Delphi</a></li>
+            <li><a href="../teamb.html">TeamB</a></li>
+            <li><a href="../jedi.html">Project JEDI</a></li>
+          </ul>
+        </li>
+        <li><a href="../credits.html">Credits</a></li>
+      </ul>
+    </div></nav>
+    
+    <article><div id="main">
+      <div id="maintext">
+        <div id="maintextcontents">
+
+<!-- Secondary navigation -->
+
+<div id="sidebar">
+<h4>Structure</h4>
+<ul>
+  <li><a href="#delphitypes">Floating point types in Delphi</a></li>
+  <li><a href="#reals">Real numbers</a></li>
+  <li><a href="#ieee-types">IEEE types</a></li>
+  <li><a href="#using">Using floating point numbers</a>
+  <ul>
+    <li><a href="#rounding">Rounding</a></li>
+    <li><a href="#conversion">Conversion</a></li>
+    <li><a href="#literals">Literals</a></li>
+    <li><a href="#comparing">Comparing values</a></li>
+    <li><a href="#underflow">Subtracting (almost) equal values</a></li>
+    <li><a href="#differing-magnitudes">Greatly differing magnitudes</a></li>
+    <li><a href="#real-values">Real values like <span style="font-family: serif">&pi;</span></a></li>
+    <li><a href="#avoiding-traps">Avoiding the traps</a></li>
+  </ul>
+</li>
+  <li><a href="#internals">Internals</a>
+  <ul>
+    <li><a href="#fpucw">FPU Control Word</a></li>
+    <li><a href="#investigating">Investigating FP values</a></li>
+  </ul>
+</li>
+  <li>Basic conversions of floating point values...
+  <ul>
+    <li><a href="#convert-parts">to their composite parts</a></li>
+    <li><a href="#convert-integers">to integers</a></li>
+    <li><a href="#convert-text">to text</a></li>
+  </ul>
+</li>
+  <li><a href="#conclusion">Conclusion</a></li>
+  <li><a href="#references">References and further reading</a></li>
+</ul><h4>Related</h4>
+<ul>
+  <li><a href="../programs/decimals.html">Decimal type</a></li>
+  <li><a href="../programs/bigdecimals.html">BigDecimal type</a></li>
+  <li><a href="../programs/bigintegers.html">BigInteger type</a></li>
+</ul>
+  <h4>See also</h4>
+  <ul>
+    <li><a href="../index.html">Home</a></li>
+    <li><a href="../articles/index.html">Articles</a></li>
+    <li><a href="../programs/index.html">Free code</a></li>
+    <li><a href="../downloads.html">Downloads</a></li>
+  </ul>
+  <h4>Links</h4>
+  <ul>
+    <li><a href="../links.html">My Delphi links</a></li>
+    <li><a href="../blogs.html">My blog links</a></li>
+    <li><a href="http://rvelthuis.blogspot.de/">My blog</a></li>
+  </ul>
+</div>
+
+<!-- Content -->
+
+<div id="top"></div>
+
+<h1>Floating point numbers &mdash; Sand or dirt</h1>
+<blockquote>
+<p><cite>Floating point numbers are like piles of sand; every time you move them around, you lose a little sand and pick up a little dirt.</cite> &#8212; Brian Kernighan and P.J. Plauger</p>
+</blockquote>
+<p>Real numbers are a very important part of real life and of programming too. Almost every computer language has data types for them. Most of the time, they come in the form of (binary) floating point datatypes, since those are directly supported by most processors. But these computerized representations of real numbers are often badly understood. This can lead to bad assumptions, mistakes and errors as well as reports like: &quot;<em>The compiler has a bug, this always shows &#8216;not equal&#8217;</em>&quot;</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre>1
+2
+3
+4
+5
+6
+7
+8
+9</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">F</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">F</span> <span class="o">:=</span> <span class="mf">0.1</span><span class="o">;</span>
+  <span class="k">if</span> <span class="n">F</span> <span class="o">=</span> <span class="mf">0.1</span> <span class="k">then</span>
+    <span class="n">ShowMessage</span><span class="p">(</span><span class="s">&#39;equal&#39;</span><span class="p">)</span>
+  <span class="k">else</span>
+    <span class="n">ShowMessage</span><span class="p">(</span><span class="s">&#39;not equal&#39;</span><span class="p">)</span><span class="o">;</span>
+<span class="k">end</span><span class="o">;</span>
+</pre></div>
+</td></tr></table>
+
+<p>Experienced floating point users will know that this can be expected, but many people using floating point numbers use them rather na&iuml;vely, and they don&#8217;t really know how they &#8220;work&#8221;, what their limitations are, and why certain errors are likely to happen or how they can be avoided. Anyone using them should know a little bit about them. This article explains them from my point of view, i.e. facts I found out the hard way. It may be slightly inaccurate, and probably incomplete, but it should help in understanding floating point, its uses and its limitations. It does not use any complicated formulas or higher scientific explanations.</p>
+<h2 id="delphitypes">Floating point types in Delphi</h2>
+<p>Floating point is the internal format in which &#8220;real&#8221; numbers, like <span class="numeric">0.0745</span> or <span class="numeric">3.141592</span> are stored. Unlike fixed point representations, which are simply integers scaled by a fixed amount &#8212; an example is Delphi&#8217;s <code>Currency</code> type &#8212; they can represent very large and very tiny values in the same format. While Delphi knows several types with differing precision, the principles behind them are (almost) the same. The types <code>Single</code>, <code>Double</code> and <code>Extended</code> are supported by the hardware (by the FPU &#8212; floating point unit) of most current computers and follow the IEEE 754 binary format specs. The type <code>Real</code>, which is a relict of old Pascal, now maps to <code>Double</code> by default, but, if you set <code>{$REALCOMPATIBILITY ON}</code>, it maps to <code>Real48</code> type, which is not an IEEE type and used to be managed by the runtime system, that is, in software, and not by hardware. There is also a <code>Comp</code> type, but this is in fact not a floating point type, it is an <code>Int64</code> which is supported and calculated by the FPU.</p>
+<div class="warning">
+<p>The <code>Real48</code> type is pretty obsolete, and should only be used if it is absolutely necessary, e.g. to read in files that contain them. Even then it is probably best to convert them to, say, <code>Double</code>, store those in a new file and discard the old file.</p>
+<p>While <code>Real</code> types used to be managed in software, for computers that did not have an FPU (which was not uncommon in the earlier days of Turbo Pascal), this is not the case for current systems, which have an FPU. The runtime converts <code>Real48</code> to <code>Extended</code>, uses that to do the required calculations and then converts the result back to <code>Real48</code>. This constant conversion makes the type pretty slow, so you should really, really avoid it.</p>
+<p>Note that the above does not apply to <code>Real</code>, if it is mapped to <code>Double</code>, which is the default setting. It only applies to the 6-byte <code>Real48</code> type.</p>
+</div>
+<h2 id="reals">Real numbers</h2>
+<blockquote>
+<p><em>Some developers, when encountering a problem, say: &#8220;I know, I&#8217;ll use floating-point numbers !&#8221;&nbsp;&nbsp;&nbsp;Now, they have 1.9999999997 problems.</em> &mdash; unknown</p>
+</blockquote>
+<p>The real-number system is a continuum containing real values from minus infinity (&minus;&infin;) to plus infinity(+&infin;). But in a computer, where they are only represented in a very limited amount of bytes (<code>Extended</code>, the largest floating point type in Delphi, has no more than <span class="numeric">80</span> bits and the smallest, <code>Single</code>, only <span class="numeric">32</span>!), you can only store a limited amount of discrete values, so it is not nearly a continuum. Most real numbers can only (roughly) be approximated by floating point types. Everyone using them should <em>always</em> be aware of this.</p>
+<p>There are several ways in which real numbers can be represented. In written form, the usual way is to represent them as a string of digits, and the decimal point is represented by a &#8216;.&#8217;, e.g. <span class="numeric">12345.678</span> or <span class="numeric">0.0000345</span>. Another way is to use scientific notation, which means that the number is scaled by powers of 10 to, usually, a number between 1 and 10, e.g. <span class="numeric">12345.678</span> is represented as <span class="numeric">1.2345678&nbsp;&times;&nbsp;10<sup>4</sup></span> or, in short form (the one Delphi uses), as <span class="numeric">1.2345678e4</span>.</p>
+<h3 id="internals">Internal representation</h3>
+<p>The way such &quot;real&quot; numbers are represented internally differs a bit from the written notation. The fixed point type <code>Currency</code> is simply stored as a 64 bit integer, but by convention its decimal point is said to be 4 places from the right, i.e. you must divide the integer by <span class="numeric">10000</span> to get the value it is supposed to represent. So the number <span class="numeric">3.76</span> is internally stored as <span class="numeric">37600</span>. The type was meant to be used for currencies, but that the type only has 4 decimals means that calculations other than addition or subtraction can cause inaccuracies that are often not tolerable.</p>
+<p>The floating point types used in Delphi have an internal representation that is much more like scientific notation. There is an unsigned integer (its size in bit depends on the type) that represents the digits of the number, the <em>mantissa</em>, and a number that represents the scale, in our case in powers of <span class="numeric">2</span> instead of <span class="numeric">10</span>, the <em>exponent</em>. There is also a separate sign bit, which is <span class="numeric">1</span> if the number is negative. So in floating point, a number can be represented as:</p>
+<p class="leftindent"><span class="numeric">value = (&minus;1)<sup>sign</sup> &times; (mantissa / 2<sup>len&minus;1</sup>) &times; 2<sup>exp</sup></span></p>
+<p>where <code>sign</code> is the value of the sign bit, <code>mantissa</code> is the mantissa as unsigned integer (more about this later), <code>len</code> is the length of the mantissa in bits, and <code>exp</code> is the exponent.</p>
+<h3>Mantissa</h3>
+<p>The mantissa (The IEEE calls it &#8220;<em>significand</em>&#8221;, but this is a neologism which means something like &#8220;which is to be signified&#8221;, and in my opinion, that doesn&#8217;t make any sense) can be viewed in two ways. Let&#8217;s disregard the exponent for the moment, and assume that its value is thus that the number <span class="numeric">1.75</span> is represented by the mantissa. Many texts will tell you that the implicit binary point is viewed to be directly right of the topmost bit of the mantissa, i.e. that the topmost bit represents <span class="numeric">2<sup>0</sup></span>, the one below that <span class="numeric">2<sup>&minus;1</sup></span>, etc., so a mantissa of binary <span class="numeric">1.1100 0000 0000 000</span> represents <span class="numeric">1.0&nbsp;&plus;&nbsp;0.5&nbsp;&plus;&nbsp;0.25&nbsp;=&nbsp;1.75</span>.</p>
+<p>Other, but not so many texts, simply treat the mantissa as an unsigned integer, scaled by <span class="numeric">2<sup>len&minus;1</sup></span>, where <code>len</code> is the size of the mantissa in bits. In other words, a mantissa of <span class="numeric">1110 0000 0000 0000</span> binary or <span class="numeric">57344</span> in decimal is scaled by <span class="numeric">2<sup>15</sup>&nbsp;=&nbsp;32768</span> to give you <span class="numeric">57344&nbsp;/&nbsp;32768&nbsp;=&nbsp;1.75</span> too. As you see, it doesn&#8217;t really matter how you approach it, the result is the same.</p>
+<h3>Exponent</h3>
+<p>The exponent is the power of <span class="numeric">2</span> by which the mantissa must be multiplied to get the number that is represented. Internally, the exponent is often &#8220;biased&#8221;, i.e. it is not stored as a signed number, it is stored as unsigned, and the extremes often have special meanings for the number. This means that, to get the actual value of the exponent, you must subtract a constant value from the stored exponent. For instance, the bias for <code>Single</code> is <span class="numeric">127</span>. The value of the bias depends on the size of the exponent in bits and is chosen thus, that the smallest normalized value (more about that later) can be reciprocated without overflow.</p>
+<div class="notabene">
+<p>There are also floating point systems that have a decimal based exponent, i.e. where the value of the exponent represents powers of 10. Examples are the <code>Decimal</code> type used in certain databases and the &#8212; slightly incompatible &#8212; <code>Decimal</code> type used in Microsoft .NET. The latter uses a <span class="numeric">96</span> bit integer to represent the digits, <span class="numeric">1</span> bit to represent the sign (+ or &minus;) and <span class="numeric">5</span> bits to represent a negative power of <span class="numeric">10</span> (<span class="numeric">0</span> up to <span class="numeric">28</span>). The number <span class="numeric">123.45678</span> is represented as <span class="numeric">12345678&nbsp;&times;&nbsp;10<sup>&minus;5</sup></span>. I have written an almost exact native copy of the <a href="../programs/decimals.html">Decimal type</a> to be used by Delphi. It is a little faster than the original .NET type, but not nearly as fast as the hardware supported types.</p>
+<p>This article mainly discusses the floating point types used in Delphi, to know <code>Single</code>, <code>Double</code> and <code>Extended</code>, which are all floating binary point types. Floating decimal point types like Decimal are not supported by the hardware or by Delphi. So if, in this article, I speak of &quot;floating point&quot; I mean the floating <em>binary</em> point types.</p>
+</div>
+<h3>Sign bit</h3>
+<p>The sign bit is quite simple. If the bit is <span class="numeric">1</span>, the number is negative, otherwise it is positive. It is totally independent of the mantissa, so there is no need for a <a href="http://en.wikipedia.org/wiki/Two%27s_complement">two&#8217;s complement</a> representation for negative numbers. Zero has a special representation, and you can actually even have <span class="numeric">&minus;0</span> and <span class="numeric">+0</span> values.</p>
+<h3>Normalization and the hidden bit</h3>
+<p>I&#8217;ll try to explain normalization and denormals with normal scientific notation first.</p>
+<p>Take the values 6.123 &times; 10<sup>&minus;22</sup>, 612.3 &times; 10<sup>&minus;24</sup> and 61.23 &times; 10<sup>&minus;23</sup> (or <code>6.123e-22</code>, <code>612.3e-24</code> and <code>61.23e-23</code> respectively). They all denote the same value, but they have a different representation. To avoid this, let&#8217;s make a rule that there can only be one (non-zero) digit to the left of the decimal point. This is called <strong>normalization</strong>. Something similar is done with binary floating point too. Since this is binary, there is only one digit left: 1. So there can only be one (non-zero) digit (always 1) to the left of the binary point. Since this is always the same digit, it does not have to be stored, it can be implied. This is the so-called hidden bit. The types <code>Single</code> and <code>Double</code> do not <em>store</em> that bit, but assume it is there in calculations.</p>
+<p>How is this done in binary? Let&#8217;s take the number <span class="numeric">0.375</span>. This can be calculated as <span class="numeric">2<sup>&minus;2</sup>&nbsp;+&nbsp;2<sup>&minus;3</sup></span> <span class="numeric">(0.25 + 0.125)</span>, or, in a mantissa, <span class="numeric">0.011&#8230;<sub>bin</sub></span> (disregarding the trailing zeroes), i.e. <span class="numeric">0.375&nbsp;&times;&nbsp;2<sup>0</sup></span>. But this is not how floating point numbers are usually stored. The exponent is adjusted thus, that the mantissa always has its top bit set, except for some special numbers, like <span class="numeric">0</span> or the so called &#8220;tiny&#8221; (denormalized) values. So the mantissa becomes <span class="numeric">1.100&#8230;<sub>bin</sub></span> and the exponent is decremented by <span class="numeric">2</span>. This number still represents the value <span class="numeric">0.375</span>, but now as <span class="numeric">1.5&nbsp;&times;&nbsp;2<sup>&minus;2</sup></span>. This is how <em>normalization</em> works for binary floating point. It ensures that <span class="numeric">1.0&nbsp;&lt;=&nbsp;mantissa (including hidden bit)&nbsp;&lt;&nbsp;2.0</span>. Because of the hidden bit, to calculate the value of such a floating point type, you must mentally put the implicit <span class="numeric">&#8220;1.<sub>bin</sub>&#8221;</span> in front of the stored bits of the mantissa.</p>
+<p class="notabene">Note that in e.g. the language C, the value <code>FLT_MIN</code> stands for the smallest (positive) <strong>normalized</strong> value. You can have values smaller than that, but they will be <strong>denormal</strong> values, i.e. with a lower precision than 24 bits.</p>
+<p class="notabene">There is some confusion about how to denote the size (or <em>length</em>, as it is often called) of the mantissa of a type with a hidden bit. Some will use the actually stored length in bits, while others also count the hidden bit. For instance, a <code>Single</code> has <span class="numeric">23</span> bits of storage reserved for the mantissa. Some will call the length of the mantissa <span class="numeric">23</span>, while others will count the hidden bit too and call it a length of <span class="numeric">24</span>.</p>
+<h3>Denormalized values</h3>
+<p>With real numbers, to get close to zero, you can simply use a very negative exponent, e.g. 6.123 &times; 10<sup>&minus;99999</sup>. But in floating point, the exponent is limited and can not go below a certain value. The mantissa is limited too. Let&#8217;s assume that in our scientific notation, the exponent can not go below &minus;100 and the mantissa can only have 4 digits. Then a very small normalized value would be 6.123 &times; 10<sup>&minus;100</sup>. To denote even smaller values, you have to resort to <strong>denormals</strong>: you drop the rule that the first digit must always be non-zero. Now you can also have values smaller than the smallest normalized (positive) value of 1.000 &times; 10<sup>&minus;100</sup>, like 0.612 &times; 10<sup>&minus;100</sup>, 0.061 &times; 10<sup>&minus;100</sup> and 0.006&times; 10<sup>&minus;100</sup>. This also means that the lower you go, you lose precision: fewer and fewer significant digits are available.</p>
+<p>This is similar for <em>binary</em> floating point, except that the digits are just 0 or 1. Sometimes, after an operation, the exponent can not be decremented far enough to represent the result. In that case, the exponent is set to a special value, and the mantissa is <em>not</em> normalized anymore, i.e. the top bit is not <span class="numeric">1</span> and the mantissa is interpreted as something like <span class="numeric">0.000xxx&#8230;xxx<sub>bin</sub></span>, i.e. it has one or more leading zeroes followed by as many significant bits as will fit. Such values are called denormalized or <em>tiny</em> values. Because of the leading zeroes, not every bit is significant anymore, so the precision is lower than for normalized values of the same type.</p>
+<h3>Other special values</h3>
+<p>The most obvious special value is 0. Because 0 is denoted by both exponent and mantissa having all zero bits, there are actually two representations of 0, one with the sign bit cleared, and one with the sign bit set (i.e. +0 and &minus;0). In any calculation, these are considered equal and simply represent 0.</p>
+<p>Not every bit combination represents a number. Some represent &plus;/&minus; infinity, and some are invalid. The latter are called NaN &#8212; Not a Number. The rules for which bit combinations represent what are described in the Delphi help, and in the Delphi DocWiki: <a href="http://docwiki.embarcadero.com/RADStudio/en/Internal_Data_Formats#The_Single_type">Single</a>, <a href="http://docwiki.embarcadero.com/RADStudio/en/Internal_Data_Formats#The_Double_type">Double</a> and <a href="http://docwiki.embarcadero.com/RADStudio/en/Internal_Data_Formats#The_Extended_type">Extended</a>. I will not repeat that information here. But the <code>Math</code> unit contains a few constants and functions that can help you check or assign some of these values:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11
+12</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">const</span>
+  <span class="n">NaN</span>         <span class="o">=</span>  <span class="mf">0.0</span> <span class="o">/</span> <span class="mf">0.0</span><span class="o">;</span>
+  <span class="n">Infinity</span>    <span class="o">=</span>  <span class="mf">1.0</span> <span class="o">/</span> <span class="mf">0.0</span><span class="o">;</span>
+  <span class="n">NegInfinity</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span> <span class="o">/</span> <span class="mf">0.0</span><span class="o">;</span>
+
+<span class="k">function</span> <span class="nf">IsNan</span><span class="p">(</span><span class="k">const</span> <span class="n">AValue</span><span class="o">:</span> <span class="kt">Double</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">IsNan</span><span class="p">(</span><span class="k">const</span> <span class="n">AValue</span><span class="o">:</span> <span class="kt">Single</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">IsNan</span><span class="p">(</span><span class="k">const</span> <span class="n">AValue</span><span class="o">:</span> <span class="kt">Extended</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+
+<span class="k">function</span> <span class="nf">IsZero</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Extended</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">IsZero</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">:</span> <span class="kt">Double</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Double</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">IsZero</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Single</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+</pre></div>
+</td></tr></table>
+
+<h3 id="ieee-types">IEEE types</h3>
+<p>The IEEE types used in Delphi are</p>
+<table>
+	<tr>
+		<th style="width: 15%;">Type</th>
+		<th>Mantissa bits</th>
+		<th>Exponent bits</th>
+		<th>Sign bit</th>
+		<th>Smallest value</th>
+		<th>Biggest value</th>
+		<th>Exponent Bias</th>
+		<th style="width: 20%;"></th>
+	</tr>
+	<tr>
+		<td>Single</td>
+		<td style="text-align:right;"><span class="numeric">0-22</span></td>
+		<td style="text-align:right;"><span class="numeric">23-30</span></td>
+		<td style="text-align:right;"><span class="numeric">31</span></td>
+		<td><span class="numeric">1.5&nbsp;&times;&nbsp;10<sup>&minus;45</sup></span></td>
+		<td><span class="numeric">3.4&nbsp;&times;&nbsp;10<sup>+38</sup></span></td>
+		<td style="text-align:right;"><span class="numeric">127</span></td>
+		<td></td>
+	</tr>
+	<tr>
+		<td>Double</td>
+		<td style="text-align:right;"><span class="numeric">0-51</span></td>
+		<td style="text-align:right;"><span class="numeric">52-62</span></td>
+		<td style="text-align:right;"><span class="numeric">63</span></td>
+		<td><span class="numeric">5.0&nbsp;&times;&nbsp;10<sup>&minus;324</sup></span></td>
+		<td><span class="numeric">1.7&nbsp;&times;&nbsp;10<sup>+308</sup></span></td>
+		<td style="text-align:right;"><span class="numeric">1023</span></td>
+		<td></td>
+	</tr>
+	<tr>
+		<td>Extended</td>
+		<td style="text-align:right;"><span class="numeric">0-63</span></td>
+		<td style="text-align:right;"><span class="numeric">64-78</span></td>
+		<td style="text-align:right;"><span class="numeric">79</span></td>
+		<td><span class="numeric">3.4&nbsp;&times;&nbsp;10<sup>&minus;4951</sup></span></td>
+		<td><span class="numeric">1.1&nbsp;&times;&nbsp;10<sup>&plus;4932</sup></span></td>
+		<td style="text-align:right;"><span class="numeric">16383</span></td>
+		<td>no hidden bit</td>
+	</tr>
+</table>
+<p>The following diagram shows a simple representation of these types:</p>
+<p><img src="../images/ieee-types.png" class="diagram" title="IEEE types Single, Double and Extended" alt="IEEE types Single, Double and Extended" /></p>
+<p class="notabene">Due to how floating point is implemented on Win64 (using <em>SSE</em> instead of the <em>x87</em> FPU), there is no <span class="numeric">80</span>-bit floating point type in the <span class="numeric">64</span>-bit compiler. That is why, on Win64, Delphi&#8217;s <code>Extended</code> is aliased to the <span class="numeric">64</span>-bit type <code>Double</code>.</p>
+<h2 id="using">Using floating point numbers</h2>
+<blockquote>
+<p><cite>Nothing brings fear to my heart more than a floating point number.</cite> &#8212; Gerald Jay Sussman</p>
+</blockquote>
+<p class="notabene">In the following, I am using the terms <em>small</em> and <em>large</em>. I mean values that have a very low or a very high exponent, respectively, regardless of their sign. That means that <em>small</em> values are very close to <span class="numeric">0</span>, while <em>large</em> values are far away from <span class="numeric">0</span>. In other words, I am addressing their magnitude, not their signs. </p></p>
+<p>As you can see in the diagram, the different types have quite a different precision. Internally, for calculations, Delphi always uses <code>Extended</code>. Literals, like <span class="numeric">0.1</span> are also stored as <code>Extended</code>. That is why the little code snippet at the beginning of this article produced <code>False</code>, since it was converted from <code>Extended</code> to <code>Single</code>, losing a few bits of precision, and for the comparison, it was converted back to <code>Extended</code>. The loss of precision caused the difference, so the result of the comparison was <code>False</code>.</p>
+<p>There are many such traps, caused by the limitations of how the infinite range of real numbers must be represented in a finite number of bits. Some of these traps are discussed in the following paragraphs.</p>
+<h3 id="rounding">Rounding</h3>
+<p>After calculations, e.g. multiplications or additions, the result can contain more significant bits than the type can hold, so the FPU must round the values to make them fit and normalized again, which means that a number of bits gets lost. How this rounding is done is governed by IEEE rules. But this means that there will be additional tiny inaccuracies. An example:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11
+12
+13
+14
+15</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">program</span> <span class="n">Project1</span><span class="o">;</span>
+
+<span class="cm">{$APPTYPE CONSOLE}</span>
+
+<span class="k">var</span>
+  <span class="n">S1</span><span class="o">,</span> <span class="n">S2</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">S1</span> <span class="o">:=</span> <span class="mf">0.1</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">S1</span><span class="o">:</span><span class="mi">20</span><span class="o">:</span><span class="mi">18</span><span class="p">)</span><span class="o">;</span>
+  <span class="n">S1</span> <span class="o">:=</span> <span class="n">S1</span> <span class="o">*</span> <span class="n">S1</span><span class="o">;</span>
+  <span class="n">S2</span> <span class="o">:=</span> <span class="mf">0.01</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">S1</span><span class="o">:</span><span class="mi">20</span><span class="o">:</span><span class="mi">18</span><span class="p">)</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">S2</span><span class="o">:</span><span class="mi">20</span><span class="o">:</span><span class="mi">18</span><span class="p">)</span><span class="o">;</span>
+  <span class="nb">Readln</span><span class="o">;</span>
+<span class="k">end</span><span class="o">.</span>
+</pre></div>
+</td></tr></table>
+
+<p>The output is</p>
+<pre class="output">0.100000001490116120
+0.010000000707805160
+0.009999999776482580</pre>
+<p>As you can see, the closest possible representation for <span class="numeric">0.1</span> in a Single is <span class="numeric">0.10000000149011612</span>. If this is squared and then rounded, you get <span class="numeric">0.01000000070780516</span>, but the closest representation for <span class="numeric">0.01</span> is <span class="numeric">0.00999999977648258</span>. So, in other words, <code>Single(0.1) * Single(0.1) &lt;&gt; Single(0.01)</code>.</p>
+<p>Doing multiple calculations like this will slowly add up the errors, and they do not necessarily even each other out. It is very important that you take such errors into consideration and do no more calculations than necessary. It is always a good idea to simplify your expressions and to use professional libraries that know how to avoid too many calculations for the purpose. As in so many programming problems, the choice of algorithm and of the used types is also very important.</p>
+<h4>Rounding modes and tie-breaking rules</h4>
+<p>Rounding is generally done to the nearest more significant digit available. But sometimes there is a tie, if the value to be rounded is exactly between the two nearest digits. In that case, a tie-breaking rule is required and one very common rule is called <em>banker&#8217;s rounding</em> (although banks are not known to use or having used it), which says that a tie is rounded to the nearest <em>even</em> more significant digit. This means that <span class="numeric">24.05</span> is rounded to <span class="numeric">24.0</span>, but <span class="numeric">24.15</span> to <span class="numeric">24.2</span>.</p>
+<p>Other commonly used tie-breaking rules are:</p>
+<ul>
+	<li><em>Truncating</em> (towards <span class="numeric">0</span>) &#8212; This means that <span class="numeric">24.05</span> is rounded to <span class="numeric">24.0</span>, and <span class="numeric">&minus;24.05</span> to <span class="numeric">&minus;24.0</span>. In fact, the less significant digits are simply dropped.</li>
+	<li><em>Rounding up</em> (towards +&infin;) &#8212; This means that <span class="numeric">24.05</span> is rounded to <span class="numeric">24.1</span>, but <span class="numeric">&minus;24.05</span> to <span class="numeric">&minus;24.0</span>. This mode is taught in many schools.</li>
+	<li><em>Rounding down</em> (towards &minus;&infin;) &#8212; This means that <span class="numeric">24.05</span> is rounded to <span class="numeric">24.0</span>, and <span class="numeric">&minus;24.05</span> to <span class="numeric">&minus;24.1</span>.</li>
+	<li><em>Rounding away from <span class="numeric">0</span></em> &#8212; This means that <span class="numeric">24.05</span> is rounded to <span class="numeric">24.1</span>, and <span class="numeric">&minus;24.05</span> to <span class="numeric">&minus;24.1</span>. This mode is taught in many schools too, but is not an IEEE approved method.</li>
+</ul>
+<p>Note that there are other rounding modes that do not round to the <em>nearest</em> more significant digit, but round to the more significant digit that is either above (closer to +&infin;), below (closer to &minus;&infin;) or closer to <span class="numeric">0</span>.</p>
+<h4>RoundTo and SimpleRoundTo</h4>
+<p>Unit math contains a few nice functions to round a floating point value (<code>Extended</code>) to a set number of digits:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">type</span>
+  <span class="n">TRoundToRange</span> <span class="o">=</span> <span class="o">-</span><span class="mi">37</span><span class="o">..</span><span class="mi">37</span><span class="o">;</span>
+  <span class="n">TRoundToEXRangeExtended</span> <span class="o">=</span> <span class="o">-</span><span class="mi">20</span><span class="o">..</span><span class="mi">20</span><span class="o">;</span>
+
+<span class="k">function</span> <span class="nf">RoundTo</span><span class="p">(</span><span class="k">const</span> <span class="n">AValue</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span>
+  <span class="k">const</span> <span class="n">ADigit</span><span class="o">:</span> <span class="n">TRoundToEXRangeExtended</span><span class="p">)</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span>
+
+<span class="cm">{ This variation of the RoundTo function follows the asymmetric arithmetic</span>
+<span class="cm">  rounding algorithm (if Frac(X) &lt; .5 then return X else return X + 1).  This</span>
+<span class="cm">  function defaults to rounding to the hundredth&#39;s place (cents). }</span>
+<span class="k">function</span> <span class="nf">SimpleRoundTo</span><span class="p">(</span><span class="k">const</span> <span class="n">AValue</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span> <span class="k">const</span> <span class="n">ADigit</span><span class="o">:</span> <span class="n">TRoundToRange</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span><span class="p">)</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span>
+</pre></div>
+</td></tr></table>
+
+<p><code>RoundTo</code> is probably a little more accurate and faster, but <code>SimpleRoundTo</code> allows a bigger range of digits and uses a slightly different rounding algorithm.</p>
+<p class="notabene">For better decimal rounding than these rather simple approaches, take a look at John Herbster&#8217;s <a href="http://cc.embarcadero.com/Item/21909">DecimalRounding_JH1</a> unit on Embarcadero&#8217;s CodeCentral. It uses a more sophisticated algorithm which produces better results. It implements all the rounding modes I discussed in the <em>Rounding modes and tie-breaking rules</em> section above.</p>
+<h4>The x87 Floating Point Unit</h4>
+<p>The x87 FPU knows <span class="numeric">4</span> rounding modes (see <a href="#fpucw">the FPU control word</a> section of this article). So how does the FPU round? Say an operation on a <code>Single</code> produced an intermediate result that has some extra low bits. The extended mantissa looks like this:</p>
+<p class="leftindent"><span class="numeric">1.0001 1100 0100 1100 1001 011<u>1</u></span></p>
+<p>The underlined bit is the bit to be rounded. There are two possible values this can be rounded to, the value directly below and the value directly above:</p>
+<p class="leftindent"><span class="numeric">1.0001 1100 0100 1100 1001 011<br />
+1.0001 1100 0100 1100 1001 100</span></p>
+<p>Now what happens depends on the rounding mode. If the rounding mode is the default &#8212; round to nearest &#8220;even&#8221; &#8212; it will get rounded to the value that has a <span class="numeric">0</span> as least significant bit. You can probably guess which of the two values is chosen for the other rounding modes.</p>
+<h4>Measuring rounding errors</h4>
+<p>There are ways to measure accumulated rounding errors. The most common methods used are <a href="http://en.wikipedia.org/wiki/Ulp" title="unit in the last place">ULP</a> and <a href="http://en.wikipedia.org/wiki/Relative_error">relative or approximation error</a>. Discussing them is outside the realm of this article, so I have to refer you to Wikipedia and the articles mentioned in the <em>References</em> section of this article.</p>
+<h3 id="conversion">Conversion</h3>
+<p>It is never a good idea to write code that requires a lot of conversions, for instance code that must convert between several floating point types, since each conversion, especially to a less precise type, can mean the loss of a few bits and therefore increases the inaccuracy. If space or speed are not as important as accuracy, use the <code>Extended</code> type throughout, because Delphi also uses it internally in most system functions. An example:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11
+12
+13
+14
+15</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">program</span> <span class="n">Project2</span><span class="o">;</span>
+
+<span class="cm">{$APPTYPE CONSOLE}</span>
+
+<span class="k">var</span>
+  <span class="n">S</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span>
+  <span class="n">E</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">E</span> <span class="o">:=</span> <span class="mf">0.1</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">E</span><span class="o">:</span><span class="mi">20</span><span class="o">:</span><span class="mi">18</span><span class="p">)</span><span class="o">;</span>
+  <span class="n">S</span> <span class="o">:=</span> <span class="n">E</span><span class="o">;</span>
+  <span class="n">E</span> <span class="o">:=</span> <span class="n">S</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">E</span><span class="o">:</span><span class="mi">20</span><span class="o">:</span><span class="mi">18</span><span class="p">)</span><span class="o">;</span>
+  <span class="nb">Readln</span><span class="o">;</span>
+<span class="k">end</span><span class="o">.</span>
+</pre></div>
+</td></tr></table>
+
+<p>The output is:</p>
+<pre class="output">0.100000000000000000
+0.100000001490116120</pre>
+<h3 id="literals">Literals</h3>
+<p>In source code, we use decimal numbers. But floating point types are stored as binary. For integers, this is not a big problem, but as soon as fractions are involved, there is one. Not every number that can be represented exactly in decimal can be represented exactly in binary, just like certain numbers, e.g. <span class="numeric">1/3</span> or <em>&pi;</em> can not be represented exactly in decimal format. In binary, only numbers that are sums of powers of <span class="numeric">2</span> can be represented exactly in a binary floating point type (e.g. <span class="numeric">3.625 = 2 + 1 + 0.5 + 0.125</span>). A number like <span class="numeric">0.1</span> can not be composed of such powers. The compiler will try to get the best approximation that is possible, but there will always be a small difference.</p>
+<h3 id="comparing">Comparing values</h3>
+<p>The above shows that it is never a good idea to compare floating point values directly. Conversions and rounding cause tiny inaccuracies. These errors can add up, the more calculations you do.</p>
+<p>To accomodate for these inaccuraries, it is a good idea to always use a small error value in comparisons. In Delphi&#8217;s <code>Math</code> unit, there are a number of of overloaded functions that can help you do that:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre>1
+2
+3
+4
+5
+6
+7</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">function</span> <span class="nf">CompareValue</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Extended</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="n">TValueRelationship</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">CompareValue</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="kt">Double</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Double</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="n">TValueRelationship</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">CompareValue</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Single</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="n">TValueRelationship</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+
+<span class="k">function</span> <span class="nf">SameValue</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Extended</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">SameValue</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="kt">Double</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Double</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+<span class="k">function</span> <span class="nf">SameValue</span><span class="p">(</span><span class="k">const</span> <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span> <span class="n">Epsilon</span><span class="o">:</span> <span class="kt">Single</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">:</span> <span class="kt">Boolean</span><span class="o">;</span> <span class="n">overload</span><span class="o">;</span>
+</pre></div>
+</td></tr></table>
+
+<p>An &epsilon; (epsilon) value is a small value you can use as an error range. These functions either take an &epsilon; you provide, or if you pass nothing or <span class="numeric">0</span>, they will calculate an &epsilon; that takes the magnitude of the operands you are comparing into consideration. So it is usually best only to pass the operands, and not a specific &epsilon;, unless you have a really good reason to force one upon the function. An example follows:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">program</span> <span class="n">Project3</span><span class="o">;</span>
+
+<span class="cm">{$APPTYPE CONSOLE}</span>
+
+<span class="k">uses</span>
+  <span class="n">SysUtils</span><span class="o">,</span> <span class="n">Math</span><span class="o">;</span>
+
+<span class="k">var</span>
+  <span class="n">S1</span><span class="o">,</span> <span class="n">S2</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">S1</span> <span class="o">:=</span> <span class="mf">0.3</span><span class="o">;</span>
+  <span class="n">S2</span> <span class="o">:=</span> <span class="mf">0.1</span><span class="o">;</span>
+  <span class="n">S2</span> <span class="o">:=</span> <span class="n">S2</span> <span class="o">/</span> <span class="mi">1</span><span class="mf">0.0</span><span class="o">;</span>      <span class="c1">// should be 0.01</span>
+  <span class="n">S2</span> <span class="o">:=</span> <span class="n">S2</span> <span class="o">*</span> <span class="mi">1</span><span class="mf">0.0</span><span class="o">;</span>      <span class="c1">// should be 0.1 again</span>
+  <span class="n">S2</span> <span class="o">:=</span> <span class="n">S2</span> <span class="o">+</span> <span class="n">S2</span> <span class="o">+</span> <span class="n">S2</span><span class="o">;</span>   <span class="c1">// should be 0.3</span>
+
+  <span class="k">if</span> <span class="n">S1</span> <span class="o">=</span> <span class="n">S2</span> <span class="k">then</span>
+    <span class="nb">Writeln</span><span class="p">(</span><span class="s">&#39;True&#39;</span><span class="p">)</span>
+  <span class="k">else</span>
+    <span class="nb">Writeln</span><span class="p">(</span><span class="s">&#39;False&#39;</span><span class="p">)</span><span class="o">;</span>
+
+  <span class="k">if</span> <span class="nb">SameValue</span><span class="p">(</span><span class="n">S1</span><span class="o">,</span> <span class="n">S2</span><span class="p">)</span> <span class="k">then</span>
+    <span class="nb">Writeln</span><span class="p">(</span><span class="s">&#39;True&#39;</span><span class="p">)</span>
+  <span class="k">else</span>
+    <span class="nb">Writeln</span><span class="p">(</span><span class="s">&#39;False&#39;</span><span class="p">)</span><span class="o">;</span>
+
+  <span class="nb">Readln</span><span class="o">;</span>
+<span class="k">end</span><span class="o">.</span>
+</pre></div>
+</td></tr></table>
+
+<p>The output is</p>
+<pre class="output">False
+True</pre>
+<p>That is because <code>S1</code> has the value <span class="numeric">0.300000011920928955078125</span>, while the calculation resulted in <code>S2</code>,</p>
+<ul>
+	<li>which started out as <span class="numeric">0.100000001490116119384765625</span>,</li>
+	<li>then, after the division, became <span class="numeric">0.00999999977648258209228515625</span></li>
+	<li>and after the multiplication <span class="numeric">0.0999999940395355224609375</span>.</li>
+	<li>Adding this value twice more resulted in <span class="numeric">0.2999999821186065673828125</span>.</li>
+</ul>
+<p style="font-size: 80%; margin-top: -1em; margin-left: 3em;"><em>(Exact values extracted using my ExactFloatString unit)</em></p>
+<p><code>SameValue</code> accounts for the little differences, while <code>=</code> compares for <em>exact</em> equality.</p>
+<h3 id="underflow">Catastrophic cancellation</h3>
+<p>If almost equal values are subtracted (or two values with differing sign but otherwise almost equal values are added), the result is a value that is tiny,
+compared to the values. This tiny value can well be in the range of the roundoff errors mentioned before, so it can&#8217;t be trusted. It is another
+situation you should avoid. An example follows:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre>1
+2
+3
+4
+5
+6
+7
+8
+9</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">procedure</span> <span class="nf">Test</span><span class="o">;</span>
+<span class="k">var</span>
+  <span class="n">E1</span><span class="o">,</span> <span class="n">E2</span><span class="o">,</span> <span class="n">E3</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">E1</span> <span class="o">:=</span> <span class="mi">1</span><span class="mf">6.000000000000000001</span><span class="o">;</span>
+  <span class="n">E2</span> <span class="o">:=</span> <span class="mi">1</span><span class="mf">6.000000000000000000</span><span class="o">;</span>
+  <span class="n">E3</span> <span class="o">:=</span> <span class="n">E1</span> <span class="o">-</span> <span class="n">E2</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">E1</span><span class="o">:</span><span class="mi">22</span><span class="o">:</span><span class="mi">18</span><span class="o">,</span> <span class="n">E2</span><span class="o">:</span><span class="mi">22</span><span class="o">:</span><span class="mi">18</span><span class="o">,</span> <span class="n">E3</span><span class="p">)</span><span class="o">;</span>
+<span class="k">end</span><span class="o">;</span>
+</pre></div>
+</td></tr></table>
+
+<p>The output from Delphi 2010 is:</p>
+<pre class="output"> 16.000000000000000000 16.000000000000000000 1.73472347597681E-0018</pre>
+<p>One would expect the difference to be <span class="numeric">1.0 &times; 10<sup>&minus;18</sup></span>, but the value you get is <span class="numeric">1.735 &times; 10<sup>&minus;18</sup></span>.</p>
+<p>Also note that the output doesn&#8217;t display the decimal <span class="numeric">1</span> in <code>E1</code>, which shows you can&#8217;t always trust the accuracy of your output either.</p>
+<p>This is an example of <em>catastrophic cancellation</em>: a devastating loss of precision when small numbers are computed from large numbers, which themselves are
+subject to roundoff error.</p>
+<h3 id="differing-magnitudes">Greatly differing magnitude</h3>
+<p><em>This is more or less the reverse of catastrophic cancellation</em>.</p>
+<p>If two values differ greatly in magnitude, the smaller of the two might be below the precision of the larger one. So adding the tiny value to such a huge value (or subtracting it) will have no effect. That means that you should take care in which order you do such additions or subtractions. Take the following simple example:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11
+12
+13
+14</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">program</span> <span class="n">Project4</span><span class="o">;</span>
+
+<span class="cm">{$APPTYPE CONSOLE}</span>
+
+<span class="k">var</span>
+  <span class="n">S1</span><span class="o">,</span> <span class="n">S2</span><span class="o">,</span> <span class="n">S3</span><span class="o">:</span> <span class="kt">Extended</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">S1</span> <span class="o">:=</span> <span class="mi">100000000000000000000000</span><span class="mf">0.0</span><span class="o">;</span> <span class="c1">// S1 := 1e24;</span>
+  <span class="n">S2</span> <span class="o">:=</span> <span class="o">-</span><span class="n">S1</span><span class="o">;</span>
+  <span class="n">S3</span> <span class="o">:=</span> <span class="mf">1.0</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">((</span><span class="n">S1</span> <span class="o">+</span> <span class="n">S2</span><span class="p">)</span> <span class="o">+</span> <span class="n">S3</span><span class="o">:</span><span class="mi">10</span><span class="o">:</span><span class="mi">10</span><span class="p">)</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">S1</span> <span class="o">+</span> <span class="p">(</span><span class="n">S2</span> <span class="o">+</span> <span class="n">S3</span><span class="p">)</span><span class="o">:</span><span class="mi">10</span><span class="o">:</span><span class="mi">10</span><span class="p">)</span><span class="o">;</span>
+  <span class="nb">Readln</span><span class="o">;</span>
+<span class="k">end</span><span class="o">.</span>
+</pre></div>
+</td></tr></table>
+
+<p>The results shown are:</p>
+<pre class="output">1.0000000000
+0.0000000000</pre>
+<p>The first result is what you would expect, but the second one is the result of the fact that <code>S3</code> got swallowed by the precision of the large value in <code>S2</code>, so here, <code>S2 + S3 = S2</code>. In mathematics, addition is associative</p>
+<pre>(a + b) + c = a + (b + c)</pre>
+<p>But <strong>the addition of floating point values is not associative</strong>, so</p>
+<pre>(a + b) + c <span style="font-size: 130%">&ne;</span> a + (b + c)</pre><div class="notabene">
+<p>Note that if you have many values to add, it makes sense to sort them in order of magnitude. A nice explanation is given to this <a href="http://stackoverflow.com/questions/6699066/c-float-precision-question">StackOverflow question</a>, by Steve Jessop. Be sure to read the comments too.</p>
+<p>It comes down to the fact that if you add a tiny number to a big one, the tiny one may not change the big one, but if you add a lot of tiny ones first, they may accumulate to a value that can make a difference by being closer to the big one. The link gives some examples.</p>
+<p>Also note the answer recommending the <a href="http://en.wikipedia.org/wiki/Kahan_summation_algorithm">Kahan summation algorithm</a>, by Daniel Pryden. Kahan&#8217;s algorithm sums the rounding errors in an extra floating point variable and uses that to get a more correct answer.</p>
+</div>
+<h3 id="real-values">Functions requiring real values</h3>
+<p>Not only are fractions like <span class="numeric">0.1</span> not representable in binary floating point, there are also values that are not representable in any integral number base, like the irrational numbers &pi; or Euler&#8217;s constant <em>e</em>, but also values like &radic;2. Functions based on numbers like these are bound to be inaccurate, especially in a limited format like floating point and because they require multiple internal calculations, even if these are probably with greater precision. That is why functions calls like <var>sin(&pi;)</var> do not deliver exact results. For <code>Sin(Pi)</code>, Delphi returns <span class="numeric">&minus;5.42101086242752&nbsp;&times;&nbsp;10<sup>&minus;20</sup></span>, instead of the expected <span class="numeric">0</span>.</p>
+<h3 id="avoiding-traps">Avoiding the traps</h3>
+<p>There are a few tips to avoid the many traps.</p>
+<ul>
+	<li>Never forget that Delphi&#8217;s floating point types store in binary, and that often can&#8217;t represent decimal values accurately.</li>
+	<li>Choose the right precision for your application.</li>
+	<li>Do not mix several types of floating point.</li>
+	<li>Be aware of rounding errors and that they can add up.</li>
+	<li>Optimize and simplify your algorithms to avoid too many calculations.</li>
+	<li>Use professional libraries instead of cooking your own ones.</li>
+	<li>Do not add or subtract values of greatly differing magnitude (be aware of the risk of <em>catastrophic cancellation</em>).</li>
+	<li>Do not compare values directly, but use library functions like <code>SameValue</code>.</li>
+</ul>
+<h2 id="internals">Internals</h2>
+<p>So how does this look internally? In the following example I use a Single, because Singles have a readily comprehensible number of bits in the mantissa and exponent. Let me show you how a number like <span class="numeric">0.1</span> is stored in a Single.</p>
+<p>The number</p>
+<pre style="padding: 0.1em;">0.1</pre>
+<p>is stored as</p>
+<pre style="padding: 0.1em;">$3DCCCCCD or (binary) 0011 1101 1100 1100 1100 1100 1100 1101</pre>
+<p>After ordering the bits, this is:</p>
+<pre style="padding: 0.1em;">0 - 0111 1011 - 100 1100 1100 1100 1100 1101</pre>
+<p>which means</p>
+<ul>
+	<li>the sign bit is <span class="numeric">0</span>,</li>
+	<li>the exponent is <span class="numeric">123 &minus; 127 = &minus;4</span> and</li>
+	<li>the mantissa is (incl. hidden bit) <span class="numeric">1100 1100 1100 1100 1100 1101</span> or <span class="numeric">$CCCCCD</span> or <span class="numeric">13421773</span>.</li>
+</ul>
+<p>If <span class="numeric">13421773</span> is multiplied with <span class="numeric">2<sup>&minus;4</sup>&nbsp;(0.0625)</span>, the result is <span class="numeric">838860,8125</span>. After scaling that by <span class="numeric">2<sup>23</sup>&nbsp;(8388608)</span>, this becomes <span class="numeric">0.100000001490116119384765625</span>, which is indeed pretty close to <span class="numeric">0.1</span>. The following table shows that this is indeed the closest value, by also calculating the values with one ULP difference, i.e. with mantissas <span class="numeric">$CCCCCC</span> and <span class="numeric">$CCCCCE</span> respectively.</p>
+<table>
+	<tr>
+		<th>Hex                </th>
+		<th>Value                                 </th>
+		<th>Difference with 0.1 (abs) </th>
+	</tr>
+	<tr>
+		<td> <span class="numeric">$3DCCCCCC</span> </td>
+		<td><span class="numeric">0.0999999940395355224609375</span>   </td>
+		<td> <span class="numeric">0.00000000<span style="color: #FF0000">5</span>9604644775390625</span> </td>
+	</tr>
+	<tr>
+		<td> <span class="numeric">$3DCCCCCD</span> </td>
+		<td><span class="numeric">0.100000001490116119384765625</span> </td>
+		<td> <span class="numeric">0.00000000<span style="color: #FF0000">1</span>490116119384765625</span> </td>
+	</tr>
+	<tr>
+		<td> <span class="numeric">$3DCCCCCE</span> </td>
+		<td><span class="numeric">0.10000000894069671630859375</span>  </td>
+		<td> <span class="numeric">0.00000000<span style="color: #FF0000">8</span>94069671630859375</span>  </td>
+	</tr>
+</table>
+<p>To see how the conversion from text to binary is done (well, more or less), take a look at this <a href="http://stackoverflow.com/questions/6910115/how-to-represent-float-number-in-memory-in-c/6911412#6911412">StackOverflow answer</a> of mine.</p>
+<p class="notabene">In reality, the functions that convert from a string in decimal format to binary floating point are very complicated. The de facto standard C implementation, <code>strtod</code>, by David M. Gay, uses several different algorithms, depending on the value. One of these algorithms even requires a simple implementation of an unlimited precision BigInteger. So it is, in many cases, not nearly as simple as in my Stack Overflow answer mentioned above.</p>
+<p class="notabene">My <a href="http://localhost:4000/programs/bigdecimals.html">BigDecimal</a> implementation can do extemely accurate conversions between decimal format strings like <code>'1.34567e-138'</code> and binary floating point types too (both ways), using BigDecimal as an intermediate representation.</p>
+<h3 id="fpucw">The FPU control word</h3>
+<p>The FPU control word is a word-size set of bits that control the behaviour of the FPU. The bits are set up as follows</p>
+<table>
+	<tr>
+		<th>Bits</th>
+		<th>Name</th>
+		<th>Values</th>
+		<th>Description</th>
+	</tr>
+	<tr>
+		<td colspan="4">Exception flag masks</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">0</span></td>
+		<td>IM</td>
+		<td><span class="numeric">1</span></td>
+		<td>Invalid operation</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">1</span></td>
+		<td>DM</td>
+		<td><span class="numeric">1</span></td>
+		<td>Denormalized operand</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">2</span></td>
+		<td>ZM</td>
+		<td><span class="numeric">1</span></td>
+		<td>Zero divide</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">3</span></td>
+		<td>OM</td>
+		<td><span class="numeric">1</span></td>
+		<td>Overflow</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">4</span></td>
+		<td>UM</td>
+		<td><span class="numeric">1</span></td>
+		<td>Underflow</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">5</span></td>
+		<td>PM</td>
+		<td><span class="numeric">1</span></td>
+		<td>Precision</td>
+	</tr>
+	<tr>
+		<td colspan="4">Precision bits</td>
+	</tr>
+	<tr>
+		<td rowspan="4"><span class="numeric">8</span>, <span class="numeric">9</span></td>
+		<td rowspan="4">PC</td>
+		<td><span class="numeric">00</span></td>
+		<td>Single precision (24 bit mantissa)</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">10</span></td>
+		<td>Double precision (53 bit mantissa)</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">11</span></td>
+		<td>Extended precision (64 bit mantissa)</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">01</span></td>
+		<td>reserved</td>
+	</tr>
+	<tr>
+		<td colspan="4">Rounding mode</td>
+	</tr>
+	<tr>
+		<td rowspan="4"><span class="numeric">10</span>, <span class="numeric">11</span></td>
+		<td rowspan="4">RM</td>
+		<td><span class="numeric">00</span></td>
+		<td>Round to nearest even (banker&#8217;s rounding)</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">01</span></td>
+		<td>Round down toward infinity</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">10</span></td>
+		<td>Round up toward infinity</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">11</span></td>
+		<td>Round toward zero (trunc)</td>
+	</tr>
+	<tr>
+		<td colspan="4">Infinity control</td>
+	</tr>
+	<tr>
+		<td rowspan="3"><span class="numeric">12</span></td>
+		<td rowspan="3">X</td>
+		<td colspan="2">Used for compatibility with 287 FPU</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">0</span></td>
+		<td>Projective</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">1</span></td>
+		<td>Affine</td>
+	</tr>
+	<tr>
+		<td><span class="numeric">6</span>, <span class="numeric">7</span>, <span class="numeric">13</span>, <span class="numeric">14</span>, <span class="numeric">15</span></td>
+		<td colspan="3">reserved and not used.</td>
+	</tr>
+	<tr>
+		<td colspan="4"><span class="numeric">$133F</span> turns off all exceptions</td>
+	</tr>
+</table>
+<p>In Delphi, to control the FPU control word (in Delphi, it is called 8087CW), there are a few functions, mentioned in the help and the <a href="http://docwiki.embarcadero.com/RADStudio/XE3/en/Floating-Point_Number_Control_Routines">DocWiki entry for the FPU Control Word</a>. An example of their use:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11
+12
+13
+14
+15
+16</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">S1</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span>
+  <span class="n">S2</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span>
+  <span class="n">S3</span><span class="o">:</span> <span class="kt">Single</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="nb">SetExceptionMask</span><span class="p">(</span><span class="nb">GetExceptionMask</span> <span class="o">+</span> <span class="p">[</span><span class="n">exZeroDivide</span><span class="p">])</span><span class="o">;</span> <span class="c1">// default is: unmasked</span>
+  <span class="k">try</span>
+    <span class="n">S1</span> <span class="o">:=</span> <span class="mf">1.0</span><span class="o">;</span>
+    <span class="n">S2</span> <span class="o">:=</span> <span class="mf">0.0</span><span class="o">;</span>
+    <span class="n">S3</span> <span class="o">:=</span> <span class="n">S1</span> <span class="o">/</span> <span class="n">S2</span><span class="o">;</span>
+  <span class="k">except</span>
+    <span class="k">on</span> <span class="n">E</span><span class="o">:</span> <span class="n">Exception</span> <span class="k">do</span>
+      <span class="nb">Writeln</span><span class="p">(</span><span class="n">E</span><span class="o">.</span><span class="n">ClassName</span><span class="o">,</span> <span class="s">&#39;: &#39;</span><span class="o">,</span> <span class="n">E</span><span class="o">.</span><span class="n">Message</span><span class="p">)</span><span class="o">;</span>
+  <span class="k">end</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">S3</span><span class="p">)</span><span class="o">;</span>
+<span class="k">end</span><span class="o">.</span>
+</pre></div>
+</td></tr></table>
+
+<p>There is no exception, since including <code>exZeroDivide</code> will <em>mask</em> the division by zero FPU exception, this means that dividing by zero will <em>not</em> cause such an exception anymore. The result is <span class="numeric">+&infin;</span> instead.</p>
+<h3 id="investigating">Investigating floating point types</h3>
+<p>If you want to investigate or (ab)use the internal formats of the floating point types a little more, you should look for the routines by John Herbster, former member of TeamB. Most of them can be found on Embarcadero&#8217;s CodeCentral.</p>
+<ul>
+	<li><a href="http://cc.embarcadero.com/Item/21909" title="JH1">DecimalRounding</a></li>
+	<li><a href="http://cc.embarcadero.com/Item/23631">IEEE Number Analyzer</a></li>
+	<li><a href="http://cc.embarcadero.com/Item/19421">ExactFloatToStr_JH0 &#8212; Exact Float to String Routines</a></li>
+	<li><a href="http://cc.embarcadero.com/Item/13340">Mixed Binary-fraction Formating</a></li>
+	<li><a href="http://cc.embarcadero.com/Item/13339">Mixed Fraction Encoder and Decoder</a></li>
+</ul>
+<p>But also take a look at my (new) <a href="../zips/bigintegers.zip">ExactFloatStrings unit</a>, which is included with my BigIntegers unit. It works in Delphi XE3 up to Delphi 10 Seattle. I am working on making it work in Delphi XE2 too.</p>
+<p>Also note that from Delphi XE3 on, you can use the helpers for floating point types, by including the <code>System.SysUtils</code> unit in your <code>uses</code> clause. For instance, to access the mantissa and exponent of a Double, you can do something like:</p>
+<table class="highlighttable">
+    <tr><td class="linenos"><div class="linenodiv"><pre> 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
+10
+11
+12</pre></div></td><td class="code"><div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">uses</span>
+  <span class="n">System</span><span class="o">.</span><span class="n">SysUtils</span><span class="o">;</span>
+<span class="o">...</span>
+<span class="k">var</span>
+  <span class="n">E</span><span class="o">:</span> <span class="kt">Integer</span><span class="o">;</span>
+  <span class="n">M</span><span class="o">:</span> <span class="n">UInt64</span><span class="o">;</span>
+  <span class="n">D</span><span class="o">:</span> <span class="kt">Double</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">D</span> <span class="o">:=</span> <span class="mf">1.1e-8</span><span class="o">;</span>
+  <span class="n">M</span> <span class="o">:=</span> <span class="n">D</span><span class="o">.</span><span class="n">Mantissa</span><span class="o">;</span>
+  <span class="n">E</span> <span class="o">:=</span> <span class="n">D</span><span class="o">.</span><span class="n">Exponent</span><span class="o">;</span>
+  <span class="o">...</span>
+</pre></div>
+</td></tr></table>
+
+<h2>Basic conversions of floating point values&#8230;</h2>
+<h3 id="convert-parts">&#8230; to their composite parts</h3>
+<p>There are a few basic functions that can be useful to examine the composing parts of a floating point value:</p>
+<table>
+	<tr>
+		<th style="width: 15%;">Function</th>
+		<th style="width: 20%;">Unit (old name)</th>
+		<th>Output</th>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Int"><code>Int</code></a></td>
+		<td><code>System.Math</code> <code>(Math)</code></td>
+		<td>Returns the integral part (i.e. the part <em>before</em> the decimal point) of a floating point value as <code>Extended</code>.</td>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Frac"><code>Frac</code></a></td>
+		<td><code>System</code></td>
+		<td>Returns the fractional part (i.e. the part <em>after</em> the decimal point) of a floating point value as <code>Extended</code>.</td>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Math.Sign"><code>Sign</code></a></td>
+		<td><code>System.Math</code> <code>(Math)</code></td>
+		<td>Returns the sign of a number value as <code>TValueSign</code>.</td>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Math.Frexp"><code>Frexp</code></a></td>
+		<td><code>System.Math</code> <code>(Math)</code></td>
+		<td>Procedure that returns the mantissa and the exponent of a <code>Single</code>, <code>Double</code> or <code>Extended</code> value as the same type and an <code>Integer</code>, respectively.</td>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.SysUtils.FloatToDecimal"><code>FloatToDecimal</code></a></td>
+		<td><code>System.SysUtils</code> <code>(SysUtils)</code></td>
+		<td>Procedure that returns the composing parts of a floating point value in a <code>TFloatRec</code> as data that can be used for formatting.</td>
+	</tr>
+</table>
+<h3 id="convert-integers">&#8230; to integers</h3>
+<p>To convert floating point values to Integers, there are a few system functions which each convert their numbers a little differently.</p>
+<table>
+	<tr>
+		<th style="width: 15%;">Function</th>
+		<th style="width: 20%;">Unit (old name)</th>
+		<th>Output</th>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Trunc"><code>Trunc</code></a></td>
+		<td><code>System</code></td>
+		<td>Rounds a floating point value to the <code>Int64</code> value nearest to zero (i.e. it truncates toward <span class="numeric">0</span>).</td>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Round"><code>Round</code></a></td>
+		<td><code>System</code></td>
+		<td>Rounds a floating point value to the nearest <code>Int64</code> value, or when it is exactly halfway, uses &#8220;Banker&#8217;s rounding&#8221;.</td>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Math.Floor"><code>Floor</code></a></td>
+		<td><code>System.Math</code> <code>(Math)</code></td>
+		<td>Rounds a floating point value to the highest <code>Int64</code> value that is less than or equal to it (i.e., it truncates toward &minus;&infin;).</td>
+	</tr>
+	<tr>
+		<td><a href="http://docwiki.embarcadero.com/Libraries/en/System.Math.Ceil"><code>Ceil</code></a></td>
+		<td><code>System.Math</code> <code>(Math)</code></td>
+		<td>Rounds a floating point value to the lowest <code>Int64</code> value that is greater than or equal to it (i.e., it truncates toward +&infin;).</td>
+	</tr>
+</table>
+<p>These functions generally issue an <code>EInvalidOp</code> exception if the result would be outside the <code>Int64</code> range.</p>
+<h3 id="convert-text">&#8230; to and from text</h3>
+<p>To display a floating point number, the runtime must convert them from binary back to decimal. Also here, inaccuracies can creep in. It is also important what kind of format you choose. The specific output may depend on the format settings for the current locale, too.</p>
+<p>The runtime library, especially the <a href="http://docwiki.embarcadero.com/Libraries/en/System.SysUtils"><code>System.SysUtils (SysUtils)</code></a> unit, provides you with some convenient functions to format such numbers, like <a href="http://docwiki.embarcadero.com/Libraries/Rio/en/System.SysUtils.Format"><code>Format</code></a>, <a href="http://docwiki.embarcadero.com/Libraries/Rio/en/System.SysUtils.FormatFloat"><code>FormatFloat</code></a>, <a href="http://docwiki.embarcadero.com/Libraries/en/System.SysUtils.FloatToStrF"><code>FloatToStrF</code></a>, <a href="http://docwiki.embarcadero.com/Libraries/en/System.SysUtils.FloatToText"><code>FloatToText</code></a> and <a href="http://docwiki.embarcadero.com/Libraries/en/System.SysUtils.FloatToTextFmt"><code>FloatToTextFmt</code></a>. Take a look at <code>FloatToDecimal</code> as well.</p>
+<p>The other way around, conversion from text to floating point, has some limitations. In Win32, a routine like <code>StrToFloat</code> internally uses <code>Extended</code>, so any <code>Double</code> or <code>Single</code> values resulting from this will be accurate. Unfortunately, this is not true in Win64. In Win64, the result of <code>StrToFloat</code> for large values (e.g. <span class="numeric">-1.79e30</span>) can be off by one (lowest) bit, because internally, it uses <code>Double</code> for the conversion, and somehow the rounding seems to be slightly inaccurate. For most practical purposes, this is not really a problem, but in some cases it can be.</p>
+<p class="notabene">Note that in C++Builder, a routine like <code>strtod()</code> is even slightly more inaccurate. I have found differences of two lowest bits.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Floating point types are useful, but one must be aware of their limitations. I hope this article helped you understand them a little better. But there are certainly things I forgot to mention, or which are incorrect. I am grateful for any constructive remark, criticism, objection, etc. You can contact me by <a href="mailto:Rudy%20Velthuis%20%3Carticles@rvelthuis.de%3E?subject=Floating%20point">e-mail</a> to tell me what you think of this.</p>
+<p><em>Rudy Velthuis</em></p>
+<hr />
+<h2 style="vertical-align:middle;" id="references">References and further reading</h2>
+<ul>
+	<li><a href="http://introcs.cs.princeton.edu/java/91float/">Floating Point</a> &#8212; Robert Sedgewick and Kevin Wayne</li>
+	<li><a href="http://docs.python.org/tutorial/floatingpoint.html">Floating Point Arithmetic: Issues and Limitations</a> &#8212; Python Software Foundation</li>
+	<li><a href="http://www.lahey.com/float.htm">The Perils of Floating Point</a> &#8212; Bruce M. Bush</li>
+	<li><a href="http://cr.yp.to/2005-590/goldberg.pdf">What Every Computer Scientist Should Know About Floating-Point Arithmetic</a> &#8212; David Goldberg<br><em>The publication that is regarded by many as the standard reference on floating point</em>.</li>
+	<li><a href="http://www.theregister.co.uk/2006/08/12/floating_point_approximation/">The trouble with rounding floating point numbers</a> &#8212; Dan Clarke</li>
+	<li><a href="http://www.theregister.co.uk/2006/09/20/floating_point_numbers_2/">Floating point numbers &#8211; what else can be done?</a> &#8212; Dan Clarke</li>
+	<li><a href="http://www.wisegeek.com/what-is-floating-point.htm">What is Floating Point?</a> &#8212; WiseGeek</li>
+	<li><a href="http://de.wikipedia.org/wiki/Gleitkommazahl">Gleitkommazahl</a> &#8212; (German wikipedia)</li>
+	<li><a href="https://www.exploringbinary.com/">Exploring Binary</a> &#8212; Rick Regan<br><em>Great site with lots of information about floating point (conversions) and other things.</em></li>
+	<li><a href="http://www.intel.com/Assets/PDF/manual/253665.pdf">Intel&#174; 64 and IA-32 Architectures Software Developer&#8217;s Manual, Volume 1</a> &#8212; Intel&#174;</li>
+	<li><a href="http://www.efg2.com/Lab/Library/Delphi/MathFunctions/FPUControlWord.Txt">FPU Control Word Bits</a> &#8212; Tony Costanza, Earl F. Glynn</li>
+	<li><a href="http://stackoverflow.com/questions/tagged/floating-point">Stack Overflow</a> &#8212; <em>A very good resource for questions around the topic.</em></li>
+</ul>
+<div class="disclaimer">
+
+<h3>Standard Disclaimer for External Links</h3>
+
+<p>These links are being provided as a convenience and for
+informational purposes only; they do not constitute an endorsement or
+an approval of any of the products, services or opinions of the
+corporation or organization or individual. I bear no responsibility
+for the accuracy, legality or content of the external site or for that
+of subsequent links. Contact the external site for answers to
+questions regarding its content.</p>
+
+<h4>Disclaimer and Copyright</h4>
+
+<p>The coding examples presented here are for illustration purposes
+only. The author takes no responsibility for end-user use. All content
+herein is copyrighted by Rudy Velthuis, and may not be
+reproduced in any form without the author's permission. Source code
+written by Rudy Velthuis presented as download is subject to the
+license in the files.</p>
+
+</div>
+
+
+<!-- /Content -->
+
+        </div>
+
+<!-- Footer-->
+
+        <footer><div id="footer">
+          <div id="validators">
+            <a href="http://validator.w3.org/check?uri=referer">
+              <img src="../images/valid-html5.png" alt="Valid HTML 5!" height="15" width="80" /></a>
+            <a href="http://jigsaw.w3.org/css-validator/">
+              <img src="../images/valid-css.png" alt="Valid CSS!" height="15" width="80" /></a>
+
+    <!-- Begin W3Counter Secure Tracking Code -->
+
+            <script src="https://www.w3counter.com/securetracker.js"></script>
+            <script>
+            //<![CDATA[
+              w3counter(25496);
+            //]]>
+            </script>
+
+            <noscript>
+              <p style="display: inline"><a href="http://www.w3counter.com">
+                <img src="https://www.w3counter.com/tracker.php?id=25496" alt="W3Counter" />
+              </a></p>
+            </noscript>
+
+    <!-- End W3Counter Secure Tracking Code-->
+
+          </div>
+        </div></footer>
+      </div>
+
+<!-- Copyright notice and last update -->
+
+      <div id="copyright">
+        <p><img width="108" height="65" src="../images/teamb-logo.png"
+                                        title="TeamB logo" alt="TeamB logo"></p>
+          <p><a href="http://www.embarcadero.com/products/rad-studio">
+            <img src="../images/MVP_logo_Delphi_100x100_V3.jpg"
+                 alt="Embarcadero MVP for Delphi" title="MVP" /></a></p>
+        <p>
+          <span id="copy-p" class="nowrap">Copyright © 2014</span>
+          <span class="nowrap">by Rudy Velthuis</span></p>
+        <p><span id="date-p" class="nowrap"> </span></p>
+      </div>
+    </div></article>
+  </div>
+
+  <p id="back-to-top">
+    <a href="#top"><span></span>Back to top</a>
+  </p>
+
+  <script src="../js/jquery.min.js"></script>
+  <script src="../js/rdc-menu.js"></script>
+</body>
+</html>

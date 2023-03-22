@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="generator" content="Jekyll content generator" />
+  <title>Rudy's Delphi Corner - BigIntegers unit</title>
+  <meta name="Author" content="Rudy Velthuis" />
+  <meta name="keywords" content="Embarcadero Delphi C++Builder programming components articles programs free source code links" />
+<!--[if lt IE 9]><!-->
+  <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+<!--<![endif]-->
+  <link rel="shortcut icon" href="../favicon.ico" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-print.css" media="print" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-style.css" media="screen" />
+  <style type="text/css">
+    td.source
+    {
+      font-family: "Consolas", "Inconsolata", "Droid Sans Mono", monospace;
+      font-size: 90% !important;
+      white-space: pre;
+      width: 50% !important;
+    }
+
+    td.except,
+    td.except code
+    {
+      background-color: hsl(0, 100%, 98%) !important;
+    }
+
+    td.source b
+    {
+      color: #C02020;
+      font-weight: normal;
+    }
+
+    td.source i,
+    td.source em
+    {
+      color: #4488CC;
+      font-style: italic;
+    }
+
+    td em code
+    {
+      color: hsl(240, 100%, 40%);
+      font-style: normal;
+      white-space: pre;
+    }
+
+    td.w
+    {
+      background-color: #FFFFFF !important;
+      border: none !important;
+    }
+
+  </style>
+</head>
+
+<body>
+  <div id="horizon">
+    <header><div id="header">
+      <div id="plazamayor" title="Plaza Mayor, Madrid, Spain">
+        <p>Rudy's <span>Delphi</span> Corner</p>
+      </div>
+    </div></header>
+
+<!-- Main navigation -->
+    
+    <nav><div id="nav">
+      <ul id="navul">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../articles/index.html">Articles</a></li>
+        <li><a href="../downloads.html">Downloads</a>
+          <ul>
+            <li><a href="../programs/index.html">Free code</a></li>
+            <li><a href="../downloads.html">All downloads</a></li>
+          </ul>
+        </li>
+
+        <li><a href="../links.html">Links</a>
+          <ul>
+            <li><a href="../links.html">General</a></li>
+            <li><a href="../blogs.html">Blogs</a></li>
+          </ul>
+        </li>
+        <li><a href="../personal.html">About</a>
+          <ul>
+            <li><a href="../personal.html">Rudy</a></li>
+            <li><a href="../delphi.html">Delphi</a></li>
+            <li><a href="../teamb.html">TeamB</a></li>
+            <li><a href="../jedi.html">Project JEDI</a></li>
+          </ul>
+        </li>
+        <li><a href="../credits.html">Credits</a></li>
+      </ul>
+    </div></nav>
+    
+    <article><div id="main">
+      <div id="maintext">
+        <div id="maintextcontents">
+
+<!-- Secondary navigation -->
+
+<div id="sidebar">
+<h4>Related</h4>
+<ul>
+  <li><a href="bigdecimals.html">BigDecimals</a></li>
+  <li><a href="decimals.html">Decimals</a></li>
+  <li><a href="../articles/articles-floats.html">Floating point numbers</a></li>
+</ul><h4>Structure</h4>
+<ul>
+  <li><a href="#bigint">BigInteger</a></li>
+  <li><a href="#init">Initialization</a>
+  <ul>
+    <li><a href="#ctors">Constructors</a></li>
+    <li><a href="#base">Numeric base</a></li>
+    <li><a href="#parse">Parsing</a></li>
+  </ul>
+</li>
+  <li><a href="#output">Output</a></li>
+  <li><a href="#arith">Arithmetic operators</a></li>
+  <li><a href="#bitwise">Bitwise operators</a></li>
+  <li><a href="#relational">Relational operators</a></li>
+  <li><a href="#conversion">Conversion operators</a></li>
+  <li><a href="#math">Mathematics</a></li>
+  <li><a href="#bits">Bit fiddling</a></li>
+  <li><a href="#properties">Properties</a></li>
+  <li><a href="#defines">Defines</a></li>
+  <li><a href="#internals">Internals</a></li>
+  <li><a href="#speed">Speed</a></li>
+  <li><a href="#visualizer">Visualizer</a></li>
+  <li><a href="#fpc">FreePascal</a></li>
+  <li><a href="#conclusion">Conclusion</a></li>
+</ul>
+  <h4>See also</h4>
+  <ul>
+    <li><a href="../index.html">Home</a></li>
+    <li><a href="../articles/index.html">Articles</a></li>
+    <li><a href="../programs/index.html">Free code</a></li>
+    <li><a href="../downloads.html">Downloads</a></li>
+  </ul>
+  <h4>Links</h4>
+  <ul>
+    <li><a href="../links.html">My Delphi links</a></li>
+    <li><a href="../blogs.html">My blog links</a></li>
+    <li><a href="http://rvelthuis.blogspot.de/">My blog</a></li>
+  </ul>
+</div>
+
+<!-- Content -->
+
+<div id="top"></div>
+
+<h1 id="top">BigIntegers for Delphi</h1>
+<p class="notabene sans"><b>An up-to-date version of this and other files can be found in my <a href="https://github.com/rvelthuis/DelphiBigNumbers"><em>DelphiBigNumbers</em> project on GitHub</a>.</b></p>
+<h2>BigIntegers</h2>
+<blockquote>
+<p><cite>The trouble with integers is that we have examined only the very small ones. Maybe all the exciting stuff happens at really big numbers, ones we can&#8217;t even begin to think about in any very definite way. Our brains have evolved to get us out of the rain, find where the berries are, and keep us from getting killed. Our brains did not evolve to help us grasp really large numbers or to look at things in a hundred thousand dimensions.</cite> &#8212; Ronald Graham</p>
+</blockquote>
+<p>On many occasions, I missed a <var>BigInteger</var> type in Delphi. I wanted to have a type with which you could do simple things like:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">,</span> <span class="n">C</span><span class="o">,</span> <span class="n">D</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="mi">3141592653589793238462643383279</span><span class="o">;</span>
+  <span class="n">B</span> <span class="o">:=</span> <span class="mi">1414213562373095</span> <span class="k">shl</span> <span class="mi">10</span><span class="o">;</span>
+  <span class="n">C</span> <span class="o">:=</span> <span class="mi">2718281828459045235360287471352</span><span class="o">;</span>
+  <span class="n">D</span> <span class="o">:=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="n">C</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">D</span><span class="o">.</span><span class="n">ToString</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>Many programming languages, for instance <em>Java, C#, D, Python, Lisp, Perl, PHP, Ruby, Smalltalk, Visual Basic, Scala, Haskell, Kotlin, Dart, Julia, Nim,</em> and even <em>Windows PowerShell</em> and <em>JavaScript</em> etc. have an <a href="https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic">arbitrary precision integer</a> type. But in Delphi, there is no proper <var>BigInteger</var> type that</p>
+<ul>
+	<li>is easy to use,</li>
+	<li>can handle very long integers,</li>
+	<li>is optimized for speed <em>and</em> precision,</li>
+	<li>can handle different numeric bases (binary, hex, decimal, etc.) and</li>
+	<li>can do more than basic arithmetic.</li>
+</ul>
+<p>I have been thinking of using the <a href="https://gmplib.org/">GNU multi-precision library</a>, but that has one big problem: it is GPL-licensed, which makes it unsuitable for my needs. So I decided to write my own, using assembler where appropriate, but also thus that pure Pascal routines would be optimal too. It works well and, as far as I know, faultless.</p>
+<p>I initially modelled it after the .NET <var>System.Numerics.BigInteger</var> type, but took up influences from other languages with built-in <var>BigIntegers</var>, like <em>Common Lisp</em>, <em>Python</em> and <em>Java</em>. And yet I think I managed to make it as &#8220;Delphi-like&#8221; as possible. It is described below.</p>
+<div class="notabene">
+<p>In the course of writing this, I had to implement a few other things, which can be useful on their own too. For the most up-to-date version, download from <a href="https://github.com/rvelthuis/BigNumbers">GitHub</a>.</p>
+<p>Take a look at my <a href="bigdecimals.html"><var>BigDecimal</var> implementation</a> too. It uses <var>BigIntegers</var> for most of the hard work. It can also be found on <em>GitHub</em>.</p>
+</div>
+<p>Note that I wrote this all on my own. I did not use any code from other implementations, but I did implement algorithms described in papers from, for instance, <em>Burnikel and Ziegler</em>, <em>Karatsuba</em>, etc.</p>
+<h3 id="idefixpack">Caution</h3>
+<div class="warning">
+<p><b>If you are using <em>Andreas Hausladen&#8217;s IDE Fixpack</em>, which also installs the newest 64 bit <em>CompilerSpeedPack</em>, the <em>Win64 assembler</em> might not work properly. The generated 64 bit code may be completely unusable. If you have problems compiling and running the test program with a Win64 target, try to uninstall the <em>CompilerSpeedPack64</em>.</b></p>
+<p>Uninstalling can be done by removing the <em>CompilerSpeedPack64.dll</em> entry from the <em>HKEY_CURRENT_USER\Software\Embarcadero\BDS\20.0\Experts</em> key in the registry (use regedit.exe).</p>
+<p>Alternatively, you can compile code for the Win64 target with a <em>PUREPASCAL</em> define by adding following code in <em>Velthuis.BigIntegers.pas</em>:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="cm">{ $DEFINE PUREPASCAL}</span>
+
+<span class="cm">{$IF not defined(PUREPASCAL) and defined(WIN64)}</span>
+<span class="cm">{$DEFINE PUREPASCAL}</span>
+<span class="cm">{$IFEND}</span>
+</pre></div>
+
+<p>Without this speedpack, the assemblers all work fine and there is no problem.</p>
+</div>
+<h2 id="bigint">The BigInteger type</h2>
+<p>Unlike the integral types in Delphi, the <var>BigInteger</var> type uses a <em><a href="https://en.wikipedia.org/wiki/Signed_number_representations#Signed_magnitude_representation">sign-magnitude</a></em> format, i.e. the <em>magnitude</em> (or <em>absolute value</em>) is always unsigned, and the sign is an extra bit. A Delphi <var>Integer</var> -1000 is stored as 32-bit value of <var>$FFFFFC18</var>, which is called <em><a href="https://en.wikipedia.org/wiki/Two&#39;s_complement">two&#8217;s complement</a></em>. A <var>BigInteger</var> &minus;1000 is stored as an <strong>always positive</strong> magnitude (or absolute value) of 1000 (or hex <var>$000003E8</var>) and a sign bit. This has some implications for bitwise operations, but more about that later.</p>
+<p>The magnitude is stored as a dynamic array of <var>UInt32</var>. I, and as it turned out, also others, call such a single large digit a &#8220;limb&#8221; (a term you will see being used later on too). This is because in his book series <em>&#8220;The Art of Computer Programming&#8221; (a.k.a. TAOCP)</em>, Donald Knuth, who describes a few base case algorithms for multiple precision math in <em>TAOCP Volume 2</em>, calls them so. I also like another term I have seen lately, &#8220;bigit&#8221; (biginteger digit).</p>
+<p><var>BigInteger</var> is a record type. This allows it to be used as a value type, like normal integers, i.e. there is no need to worry about the lifetime, and it also allows the use of operators like <var>*</var>, <var>div</var>, <var>mod</var>, <var>+</var>, <var>-</var>, <var>and</var>, <var>or</var>, <var>xor</var> (and some others), as well as a big number of methods.</p>
+<p>The main thing about a <var>BigInteger</var> is that there is a very low chance (virtually nil) that it will overflow, since it will simply grow if more bits are needed. It can hold enormously huge integer values, theoretically &#8212; given enough memory is present &#8212; in the order of approximately 2<sup>4,000,000,000</sup> or 10<sup>1,290,000,000</sup>, in other words, an integer consisting of more than <em>1 billion digits</em>. The total number of particles in the known universe is estimated as 10<sup>80</sup> or even 10<sup>85</sup>, so a <var>BigInteger</var> can theoretically hold a vast multitude of that number.</p>
+<h3 id="init">Initialization</h3>
+<p>Unfortunately, there is no way to define a large integer literal like:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">B</span> <span class="o">:=</span> <span class="mi">3141592653589793238462643383279</span><span class="o">;</span>
+</pre></div>
+
+<p>But yet, there are several ways to get values into a BigInteger. You can use constructors, like</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">A</span> <span class="o">:=</span> <span class="n">BigInteger</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="mi">17</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>or (implicit or explicit) conversion operators like</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">B</span> <span class="o">:=</span> <span class="s">&#39;3141592653589793238462643383279&#39;</span><span class="o">;</span> <span class="c1">// string</span>
+<span class="n">C</span> <span class="o">:=</span> <span class="o">-</span><span class="mi">17</span><span class="o">;</span>                               <span class="c1">// integral type</span>
+<span class="n">E</span> <span class="o">:=</span> <span class="n">BigInteger</span><span class="p">(</span><span class="mf">6e30</span><span class="p">)</span><span class="o">;</span>                  <span class="c1">// floating point type</span>
+</pre></div>
+
+<p>or functions and expressions like</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">D</span> <span class="o">:=</span> <span class="mi">6</span> <span class="o">*</span> <span class="n">BigInteger</span><span class="o">.</span><span class="n">Pow</span><span class="p">(</span><span class="mi">10</span><span class="o">,</span> <span class="mi">30</span><span class="p">)</span><span class="o">;</span>        <span class="c1">// 6 * 10^30 exactly, unlike the floating point</span>
+                                        <span class="c1">// value 6e30 which is only an approximation.</span>
+</pre></div>
+
+<h4 id="ctors">Constructors</h4>
+<p>Although <var>BigInteger</var> is a record type and record constructors are no real constructors, and the syntax used can deceive you into thinking a <strong>new</strong> instance is allocated somewhere, I think records should have them, for initialization. But note that it doesn&#8217;t matter if you do:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">A</span> <span class="o">:=</span> <span class="n">BigInteger</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="mi">17</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>Or just:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">A</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="mi">17</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>Both will do exactly the same and initialize A with the value 17.</p>
+<p>The constructors defined are:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>constructor</b> Create(<b>const</b> Limbs: <b>array of</b> TLimb;
+  Negative: Boolean); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> using the <code>Limbs</code> array as the (unsigned) magnitude and <code>Negative</code> as the sign</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> Data: TMagnitude;
+  Negative: Boolean); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> using the <code>Magnitude</code> array as the (unsigned) magnitude and <code>Negative</code> as the sign</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> Int: <code>BigInteger</code>); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with the value of the given <code>BigInteger</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> Int: Int32); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with the value of the given signed integer</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> Int: UInt32); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with the value of the given unsigned integer</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> Int: Int64); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with the value of the given 64-bit signed integer</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> Int: UInt64); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with the value of the given 64-bit unsigned integer</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> ADouble: Double); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with the value of the given <code>Double</code>. How this is done depends on the setting of the property <code>BigInteger.RoundingMode</code> (see below)</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(
+  <b>const</b> Bytes: <b>array of</b> Byte); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> using the bytes in <code>Bytes</code> as a two&#8217;s complement value. The opposite of the function <code>ToByteArray</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(NumBits: Integer;
+  <b>const</b> Random: IRandom); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with a random value, with a size of NumBits bits and a value determined by the given <code>IRandom</code> interface (see below)</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(NumBits: Integer;
+  Random: TRandom32Proc); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> with a random value, with a size of NumBits bits and a value determined by the given TRandom32Proc function (see below)</td>
+	</tr>
+</table>
+<h5>Byte array parameter</h5>
+<p>The bytes in the byte array are considered to be in <a href="https://en.wikipedia.org/wiki/Endianness">little-endian</a> <a href="https://en.wikipedia.org/wiki/Two&#39;s_complement">two&#8217;s complement</a> format. That means that if the top bit of the most significant byte is set, then the value in the bytes is interpreted as negative. Say you want to pass a value of 129. Then your array must contain two bytes: <var>$81, $00</var>, because a single <var>$81</var> is interpreted as -127. Likewise, if you want to pass -129, you must pass <var>$7F, $FF</var>, because <var>$7F</var> is interpreted as +127.</p>
+<p class="notabene">Note that this is like in <em>C#</em>, which also accepts a byte array in <em>little-endian</em> order, but unlike in <em>Java</em>, which requires a <em>big-endian</em> byte array.</p>
+<h5>RoundingMode</h5>
+<p>The global RoundingMode property governs how a <var>Double</var> is converted to a <var>BigInteger</var>. It can have the following values.</p>
+<table>
+	<tr>
+		<td style="width: 15%;"><code>rmTruncate</code></td>
+		<td>Any fraction of the <code>Double</code> is discarded. This rounds toward 0 and is the default.</td>
+	</tr>
+	<tr>
+		<td><code>rmSchool</code></td>
+		<td>How I learned to round in school: any absolute fraction &gt;= 0.5 rounds &#8220;up&#8221; (away from 0). So 1.5 rounds to 2 and -1.5 rounds to -2. But 1.49999 rounds to 1.</td>
+	</tr>
+	<tr>
+		<td><code>rmRound</code></td>
+		<td>Rounds the same way as the <code>System.Round</code> function. Any (absolute) fraction &gt; 0.5 (this excludes 0.5 itself) is rounded away from 0. So 1.5 rounds to 1, but 1.50001 rounds to 2.</td>
+	</tr>
+</table>
+<p class="notabene">Note that, due to the fact that <a href="../articles/articles-floats.html">floating point values can only have a limited precision</a>, the results may not always be what you expect. A double value like <var>6e30</var> will not result in a <var>BigInteger</var> with an exact value of <var>6000000000000000000000000000000</var> (a 6 with 30 zeroes), because the Double is not precise enough to hold such an exact value. The result is actually <var>5999999999999999556357795610624</var>, which is the conversion of the closest a <var>Double</var> can get to <var>6e30</var>. If you want exact values, do not use floating point values as input. Use strings or functions like <var>BigInteger.Pow</var> instead (see below). To obtain exactly <var>6e30</var>, you can use <var>6 * BigInteger.Pow(10, 30)</var>.</p>
+<h5>IRandom and TRandom32Proc</h5>
+<h6>IRandom</h6>
+<p>I was not sure how to generate a random <var>BigInteger</var>. Other languages seem to use separate <var>Random</var> classes for this. I wanted to avoid any manual memory management for random numbers, so I declared an interface (called, you guessed it, <var>IRandom</var>) with a few suitable methods and two implementations, the first being <var>TRandom</var>, using the simple algorithm Knuth proposes and which Java seems to use (using an 48 bit seed) and the second, <var>TDelphiRandom</var>, which uses the built-in <var>System.Random</var> functions to generate random values. Both classes can be found in unit <var>RandomNumbers.pas</var>, included in the download. If you want to create your own, inherit from <var>TRandom</var> and override the virtual parameterless function <var>Next()</var>.</p>
+<h6>TRandom32Proc</h6>
+<p>RAD Studio 10.3 Rio introduced a different concept. It lets you define your own custom pseudo-random number generators, using procedural types:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">type</span>
+  <span class="n">TRandom32Proc</span> <span class="o">=</span> <span class="k">function</span><span class="o">:</span> <span class="nf">UInt32</span><span class="o">;</span>
+  <span class="n">TRandomizeProc</span> <span class="o">=</span> <span class="k">procedure</span><span class="p">(</span><span class="n">NewSeed</span><span class="o">:</span> <span class="n">UInt64</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p><var>Random</var>, respectively <var>Randomize</var> call these functions. You can supply your own implementations without having to change any code that calls these runtime functions.</p>
+<p>If these types are not defined in <var>System.pas</var>, the unit defines them. The type is used by the <var>Create(NumBits, Random)</var> constructor to generate a random <var>BigInteger</var> of the desired bit size.</p>
+<h4>Implicit conversions and class functions</h4>
+<p>To get a value into a <var>BigInteger</var>, you don&#8217;t have to use constructors. There are implicit operators that allow you to assign several integer types directly, for instance:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">,</span> <span class="n">C</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="o">-</span><span class="mi">1</span><span class="o">;</span>
+  <span class="n">B</span> <span class="o">:=</span> <span class="mi">200</span><span class="o">*</span><span class="mi">1000</span><span class="o">*</span><span class="mi">1000</span><span class="o">;</span>           <span class="c1">// My usual way to write a literal like 200,000,000</span>
+  <span class="n">C</span> <span class="o">:=</span> <span class="o">-</span><span class="mh">$8000000</span><span class="o">;</span>
+  <span class="n">D</span> <span class="o">:=</span> <span class="n">BigInteger</span><span class="p">(</span><span class="nb">Pi</span> <span class="o">*</span> <span class="mf">1e20</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>Another way is to use functions like <var>Pow()</var>, e.g.</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="n">BigInteger</span><span class="o">.</span><span class="n">Pow</span><span class="p">(</span><span class="mi">10</span><span class="o">,</span> <span class="mi">85</span><span class="p">)</span><span class="o">;</span> <span class="c1">// 10^85</span>
+</pre></div>
+
+<p>The most convenient way, however, to get a well defined big number into a <var>BigInteger</var> is to use its string parsing capabilities, which also allow you to assign a string, like so:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="s">&#39;671998030559713968361666935769&#39;</span><span class="o">;</span>
+  <span class="n">B</span> <span class="o">:=</span> <span class="s">&#39;-$2940C583C5C79C8A70261FEE080A73B5B23556A5CF802BAB81DB08546F3623D5&#39;</span><span class="o">;</span>
+</pre></div>
+
+<h4 id="base">Numeric base</h4>
+<p>Beside parsing simple decimal numbers like the ones in the code snippet above, the parser can do a bit more. But I will first have to explain the numeric base. This is the base used for text input as well as text output of a <var>BigInteger</var>. I guess everyone knows decimal (base 10) numbers like 1000 or -17. But in Delphi, we know hexadecimal numbers (base 16) too, like $7F00. Some languages, like <em>C</em> or <em>Java</em>, also know octal (base 8), in the form 017 which is the same as 1*8 + 7, or decimal 15. The BigIntegers unit knows a bit more. It can have any default base from 2 to 36 (where base 36 has the &#8220;digits&#8221; 0..9 and A..Z, where A=10 and Z=35). You can set or query the default base by accessing the <var>BigInteger.Base</var> class property. That it is a class property means that it is the same for all BigIntegers.</p>
+<p>The default numeric base affects input and output. So if you do:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">BigInteger</span><span class="o">.</span><span class="n">Base</span> <span class="o">:=</span> <span class="mi">16</span><span class="o">;</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="s">&#39;100&#39;</span><span class="o">;</span>
+  <span class="n">BigInteger</span><span class="o">.</span><span class="n">Base</span> <span class="o">:=</span> <span class="mi">10</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="s">&#39;A in decimal is: &#39;</span><span class="o">,</span> <span class="n">A</span><span class="o">.</span><span class="n">ToString</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>The output is:</p>
+<div class="highlight">
+<pre class="language-text" data-lang="text"><span></span>A in decimal is: 256
+</pre></div>
+
+<p><var>BigInteger</var> knows a few shortcut methods for the most usual base values, so instead of writing</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">BigInteger</span><span class="o">.</span><span class="n">Base</span> <span class="o">:=</span> <span class="mi">16</span><span class="o">;</span>
+</pre></div>
+
+<p>you can write</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">BigInteger</span><span class="o">.</span><span class="n">Hex</span><span class="o">;</span>
+</pre></div>
+
+<p>The convenience methods are:</p>
+<table>
+	<tr>
+		<th>Name</th>
+		<th style="width: 10%;">Base value</th>
+		<th></th>
+	</tr>
+	<tr>
+		<td><code>Binary</code></td>
+		<td style="text-align:right;">2</td>
+		<td>Binary, e.g. <code>'01011010'</code></td>
+	</tr>
+	<tr>
+		<td><code>Octal</code></td>
+		<td style="text-align:right;">8</td>
+		<td>Octal, e.g. <code>'377'</code></td>
+	</tr>
+	<tr>
+		<td><code>Decimal</code></td>
+		<td style="text-align:right;">10</td>
+		<td>Decimal</td>
+	</tr>
+	<tr>
+		<td><code>Hexadecimal</code></td>
+		<td style="text-align:right;">16</td>
+		<td>Hexadecimal, e.g. <code>'12BEEF34'</code></td>
+	</tr>
+	<tr>
+		<td><code>Hex</code></td>
+		<td style="text-align:right;">16</td>
+		<td>Short for <code>Hexadecimal</code></td>
+	</tr>
+</table>
+<h4 id="parse">Parsing</h4>
+<p>The methods <var>Parse</var>, <var>TryParse</var> and the implicit conversion operator (which allows you to assign a string to a <var>BigInteger</var>) allow for a few tricks to make it easy to enter numbers.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>class function</b> TryParse(<b>const</b> S: <b>string</b>;
+  Base: TNumberBase;
+  <b>out</b> Res: BigInteger): Boolean; <b>overload</b>; <b>static</b>;</td>
+		<td>Tries to parse the specified string into a valid <code>BigInteger</code> value in the specified numeric base. Returns <code>False</code> if this failed.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> TryParse(<b>const</b> S: <b>string</b>;
+  <b>out</b> Res: BigInteger): Boolean; <b>overload</b>; <b>static</b>;</td>
+		<td>Tries to parse the specified string into a valid <code>BigInteger</code> value in the default <code>BigInteger</code> numeric base. Returns <code>False</code> if this failed.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Parse(<b>const</b> S: <b>string</b>): BigInteger;
+  <b>static</b>;</td>
+		<td>Parses the specified string into a <code>BigInteger</code>, using the default numeric base. Raises an exception if this is not possible.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(
+  <b>const</b> Value: <b>string</b>): BigInteger;</td>
+		<td>Implicitly (i.e. without a cast) converts the specified string to a <code>BigInteger</code>. The <code>BigInteger</code> is the result of a call to <code>Parse(Value)</code>.</td>
+	</tr>
+</table>
+<p>There are a few things to know about the strings that can be valid BigIntegers:</p>
+<ul>
+	<li>To make it easier to increase the legibility of large numbers, <em>any</em> <var>&#8216;_&#8217;</var> or <var>&#8217; &#8216;</var>, <em>anywhere</em> in the numeric string, will completely be ignored, so <var>&#8217;1_000_000_000&#8217;</var>, <var>&#8216;1 000 000 000&#8217;</var> and <var>&#8216;1000000000&#8217;</var> are exactly equivalent.</li>
+	<li>The string to be parsed is considered case insensitive, so <var>&#8216;$ABC&#8217;</var> and <var>&#8216;$abc&#8217;</var> represent exactly the same value.</li>
+	<li>The number can be prefixed with a sign, either <var>&#8216;+&#8217;</var> or <var>&#8216;-&#8217;</var> with the usual meaning, i.e. a prefix of <var>&#8216;-&#8217;</var> will result in a negative number, the prefix <var>&#8216;+&#8217;</var> in a positive one. If a sign prefix is omitted, <var>&#8216;+&#8217;</var> is assumed.</li>
+</ul>
+<p>Usually, the string that is parsed is assumed to be in the base that is set with <var>BigInteger.Base</var>. But there are a few overrides that disregard the default base and give the number a specified base. Like in Delphi, this is done with a prefix:</p>
+<table>
+	<tr>
+		<th>Prefix</th>
+		<th>Base</th>
+		<th></th>
+	</tr>
+	<tr>
+		<td><code>$</code></td>
+		<td style="text-align:right;">16</td>
+		<td>Hex, like in Delphi, e.g. <code>'-$8000'</code> for decimal <code>-32768</code></td>
+	</tr>
+	<tr>
+		<td><code>0x</code></td>
+		<td style="text-align:right;">16</td>
+		<td>Hex, like in C and C++, e.g. <code>'-0x8000'</code> for decimal <code>-32768</code></td>
+	</tr>
+	<tr>
+		<td><code>0d</code></td>
+		<td style="text-align:right;">10</td>
+		<td>Decimal, e.g. <code>'0d1234'</code> for decimal <code>1234</code></td>
+	</tr>
+	<tr>
+		<td><code>0b</code></td>
+		<td style="text-align:right;"><span class="nuemric">2</span></td>
+		<td>Binary, e.g. <code>'-0b11001010'</code> for decimal <code>-202</code></td>
+	</tr>
+	<tr>
+		<td><code>0o</code></td>
+		<td style="text-align:right;">8</td>
+		<td>Octal, e.g. <code>'0o377'</code> for decimal <code>255</code></td>
+	</tr>
+	<tr>
+		<td><code>0k</code></td>
+		<td style="text-align:right;">8</td>
+		<td>(Better readable) alternative form for octal, e.g. <code>'0k377'</code> for decimal <code>255</code></td>
+	</tr>
+	<tr>
+		<td><code>%nnR</code></td>
+		<td style="text-align:right;">nn</td>
+		<td><em>nn</em> stands for one or two decimal digits and gives the base (or <em><a href="https://en.wikipedia.org/wiki/Radix">radix</a></em>) to be used. So <code>'-%36rRudyVelthuis'</code> is a valid <code>BigInteger</code> number in base 36</td>
+	</tr>
+</table>
+<p>I made sure that simple numbers starting with a <var>&#8216;0&#8217;</var> are not automatically regarded as octal, like they are in C. Any of the valid prefixes starting with <var>&#8216;0&#8217;</var> has an alphabetic second character.</p>
+<p>An example:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">procedure</span> <span class="nf">Test</span><span class="o">;</span>
+<span class="k">var</span>
+  <span class="n">A</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">BigInteger</span><span class="o">.</span><span class="n">Decimal</span><span class="o">;</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="s">&#39;-%36r Rudy Velthuis&#39;</span><span class="o">;</span> <span class="c1">// Yes, that&#39;s my name</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">ToString</span><span class="p">)</span><span class="o">;</span>
+  <span class="n">BigInteger</span><span class="o">.</span><span class="n">Base</span> <span class="o">:=</span> <span class="mi">36</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">ToString</span><span class="p">)</span><span class="o">;</span>
+  <span class="n">BigInteger</span><span class="o">.</span><span class="n">Base</span> <span class="o">:=</span> <span class="mi">35</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">ToString</span><span class="p">)</span><span class="o">;</span>
+<span class="k">end</span><span class="o">;</span>
+</pre></div>
+
+<p>The output is:</p>
+<div class="highlight">
+<pre class="language-text" data-lang="text"><span></span>-3664889415200015812
+-RUDYVELTHUIS
+-12XJI7QCQ4S0C
+</pre></div>
+
+<p>Note that the three lines above represent the <em>exact same</em> number, but each output in a different base.</p>
+<p>Examples of valid <var>BigInteger</var> strings:</p>
+<table>
+	<tr>
+		<th class="fifty">String</th>
+		<th>Decimal value</th>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'0'</code></em></td>
+		<td style="text-align:right;">0</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'1'</code></em></td>
+		<td style="text-align:right;">1</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'01'</code></em></td>
+		<td style="text-align:right;">1</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'0x123'</code></em></td>
+		<td style="text-align:right;">291</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'$0123'</code></em></td>
+		<td style="text-align:right;">291</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'-$17'</code></em></td>
+		<td style="text-align:right;">&minus;23</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'12340'</code></em></td>
+		<td style="text-align:right;">12340</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%10r12345678901234567890'</code></em></td>
+		<td style="text-align:right;">12345678901234567890</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'0d12345678901234567890'</code></em></td>
+		<td style="text-align:right;">12345678901234567890</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'$12345678901234567890'</code></em></td>
+		<td style="text-align:right;">85968058271978839505040</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%16R12345678901234567890'</code></em></td>
+		<td style="text-align:right;">85968058271978839505040</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'0x12345678901234567890'</code></em></td>
+		<td style="text-align:right;">85968058271978839505040</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'-17234'</code></em></td>
+		<td style="text-align:right;">&minus;17234</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'+17234'</code></em></td>
+		<td style="text-align:right;">17234</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'0O7771234567'</code></em></td>
+		<td style="text-align:right;">1071987063</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'0k7771234567'</code></em></td>
+		<td style="text-align:right;">1071987063</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%8R7771234567'</code></em></td>
+		<td style="text-align:right;">1071987063</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'-0b000100100011010001010110011110001001101010111100'</code></em></td>
+		<td style="text-align:right;">&minus;20015998343868</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'0b0001_0010_0011_0100_0101_0110_0111_1000_1001_0000'</code></em></td>
+		<td style="text-align:right;">78187493520</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'$7fffffff9876543289abcdef01234567'</code></em></td>
+		<td style="text-align:right;">170141183428425841568023956577411351911</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'$7fffffff_98765432_89abcdef_01234567'</code></em></td>
+		<td style="text-align:right;">170141183428425841568023956577411351911</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%16R 7FFFFFFF 98765432 89ABCDEF 01234567'</code></em></td>
+		<td style="text-align:right;">170141183428425841568023956577411351911</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'$1234567898765432FFFFFF80'</code></em></td>
+		<td style="text-align:right;">5634002667517048507802320768</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%36rRudyVelthuis'</code></em></td>
+		<td style="text-align:right;">3664889415200015812</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%35rRudyVelthuis'</code></em></td>
+		<td style="text-align:right;">2690686858144915658</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'$DEADBEEF'</code></em></td>
+		<td style="text-align:right;">3735928559</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%16r_DEADB_EE_F'</code></em></td>
+		<td style="text-align:right;">3735928559</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'$ De ad Be ef'</code></em></td>
+		<td style="text-align:right;">3735928559</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%26rDead_Beef'</code></em></td>
+		<td style="text-align:right;">108863310779</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%36rDeadBeef'</code></em></td>
+		<td style="text-align:right;">1049836114599</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'-$cc    '</code></em></td>
+		<td style="text-align:right;">&minus;204</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'+0X0'</code></em></td>
+		<td style="text-align:right;">0</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'-0X00000000000000d'</code></em></td>
+		<td style="text-align:right;">&minus;13</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'%36rABCDEFGHIJKLMNOPQRSTUVWXYZ'</code></em></td>
+		<td style="text-align:right;">8337503854730415241050377135811259267835</td>
+	</tr>
+	<tr>
+		<td style="text-align:right;"><em><code>'-%36Rabcdefghijklmnopqrstuvwxyz'</code></em></td>
+		<td style="text-align:right;">&minus;8337503854730415241050377135811259267835</td>
+	</tr>
+</table>
+<p class="notabene">Seeing <code>'RUDYVELTHUIS'</code> as a valid big integer still needs some getting used to. &lt;g&gt;</p>
+<h3 id="output">Output</h3>
+<p>There are two simple output routines.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>function</b> ToString: <b>string</b>; <b>overload</b>;</td>
+		<td>Returns a string representation of the <code>BigInteger</code> in the current default numeric base</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ToString(Base: Byte): <b>string</b>; <b>overload</b>;</td>
+		<td>Returns a string representation of the <code>BigInteger</code> in the given numeric base</td>
+	</tr>
+</table>
+<p>The second version, <var>ToString(Base)</var> accepts only <var>Base</var> values in the range 2..36.</p>
+<p>I also implemented a few convenience methods for this:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>function</b> ToBinaryString;</td>
+		<td>Shortcut for <code>ToString(2)</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ToOctalString;</td>
+		<td>Shortcut for <code>ToString(8)</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ToDecimalString;</td>
+		<td>Shortcut for <code>ToString(10)</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ToHexString;</td>
+		<td>Shortcut for <code>ToString(16)</code></td>
+	</tr>
+</table>
+<h5>UPDATE (7 Feb 2016)</h5>
+<p>The classic <var>ToString(Base)</var> method (which is still available as <var>ToStringClassic</var>) simply did a <var>DivMod</var> by 10, turned the remainder into a digit and then repeated this with the quotient until the value of the <var>BigInteger</var> was 0. That worked fine, but when I wanted to turn the currently largest known prime,  2<sup>74,207,281</sup> &minus; 1, into a string, I thought my computer had hung up. Well, the result is a 22 million digit string, and (what is now) <var>ToStringClassic</var> simply repeatedly divided that huge number by 10, leaving a still huge quotient, with one digit less each time. This was, of course, even with <em>Burnikel &amp; Ziegler&#8217;s</em> division algorithm, dead slow.</p>
+<p>To improve things, I came up with a <a href="https://en.wikipedia.org/wiki/Divide_and_conquer_algorithms">divide-and-conquer</a> algorithm which divides the huge number by a power of ten that more or less splits it in half, and then recursively calls itself for the remainder and the quotient, so on each recursion, only half of the number has to be converted. Very small values are then converted using an optimized version of <var>ToStringClassic</var>. This cut the time for <var>ToString(10)</var> to form a 22,338,618 digit string down to approx. 150 seconds.</p>
+<p class="notabene">I really came up with this algorithm myself, although it turned out I was not the first. <var>:-(</var></p>
+<p>For what it&#8217;s worth, I also modified <var>ToString(Base)</var> for bases 2, 4 and 16 to take advantage of the fact that these only have to shift limb-wise, in a simple nested loop, to get the digits. The same huge number was converted using <var>ToString(16)</var> in &#8211; <em>hold on, hold on&#8230;</em> 133ms, in other words, more than 1,000 times as fast as <var>ToString(10)</var>. This shows that base conversions can be quite slow, and that it makes sense to treat different bases differently.</p>
+<p>I intend to do something similar for the parser, but note that this is not a priority, at the moment.</p>
+<h3 id="arith">Arithmetic operators and functions</h3>
+<p>The following functions and operators are defined for arithmetic with BigIntegers:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>class operator</b> Add(
+  <b>const</b> Left, Right: BigInteger): BigInteger;</td>
+		<td>Adds two BigIntegers, operator <code>+</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Add(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Adds two BigIntegers</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Subtract(
+  <b>const</b> Left, Right: BigInteger): BigInteger;</td>
+		<td>Subtracts two BigIntegers, operator <code>-</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Subtract(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Subtracts two BigIntegers</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Multiply(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Multiplies two BigIntegers, operator <code>*</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Multiply(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Multiplies two BigIntegers.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> MultiplyBaseCase(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Multiplies two BigIntegers using base case or &#8220;schoolbook&#8221; multiplication. This may be called internally by <code>Multiply</code> and <code>MultiplyKaratsuba</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> MultiplyKaratsuba(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Multiplies two BigIntegers using the <em>Karatsuba</em> algorithm. This may be called internally by <code>Multiply</code> and <code>MultiplyToomCook3</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> MultiplyToomCook3(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Multiplies two BigIntegers using the <em>Toom-Cook 3-way</em> algorithm. This may be called internally by <code>Multiply</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Multiply(
+  <b>const</b> Left: BigInteger;
+  Right: Word): BigInteger;</td>
+		<td>Multiplies a <code>BigInteger</code> with a <code>Word</code>, operator <code>*</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Multiply(
+  Left: Word;
+  <b>const</b> Right: BigInteger): BigInteger;</td>
+		<td>Multiplies a <code>Word</code> with a <code>BigInteger</code>, operator <code>*</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> IntDivide(
+  <b>const</b> Left, Right: BigInteger): BigInteger;</td>
+		<td>Divides two <code>BigIntegers</code>, operator <code>div</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Divide(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Divides two <code>BigIntegers</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Modulus(
+  <b>const</b> Left, Right: BigInteger): BigInteger;</td>
+		<td>Returns the remainder after the division of the given <code>BigIntegers</code>, operator <code>mod</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Remainder(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Returns the remainder after the divison of two <code>BigIntegers</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class procedure</b> DivMod(
+  <b>const</b> Dividend, Divisor: BigInteger;
+  var Quotient, Remainder: BigInteger);
+  <b>static</b>;</td>
+		<td>Returns quotient and remainder after the integer division of <code>Dividend</code> by <code>Divisor</code>. They are the result of the same internal operation. Is called internally by <code>Divide</code> and <code>Modulus</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> DivModBaseCase(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Divides two <code>BigIntegers</code> using simple &#8220;schoolbook&#8221; division. My be called internally by <code>DivMod</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> DivModBurnikelZiegler(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Divides two <code>BigIntegers</code> using the <em>Burnikel-Ziegler</em> algorithm. May be called internally by <code>DivMod</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Negative(
+  <b>const</b> Int: BigInteger): BigInteger;</td>
+		<td>Returns the negation of a <code>BigInteger</code>, unary operator <code>-</code></td>
+	</tr>
+</table>
+<h3 id="bitwise">Bitwise operators</h3>
+<p>The following bitwise operators are defined for <var>BigIntegers</var>. Note that these have two&#8217;s complement semantics, so before any bitwise operations are performed, the internal format is
+converted to <em>two&#8217;s complement</em>. Aftwerward, the result is converted to <em>sign-magnitude</em> again.</p>
+<table>
+	<tr>
+		<td class="source fifty"><b>class operator</b> BitwiseAnd(
+  <b>const</b> Left, Right: BigInteger): BigInteger;</td>
+		<td>Returns the result of the bitwise <code>AND</code> operation.<br>Operator <code>and</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> BitwiseOr(
+  <b>const</b> Left, Right: BigInteger): BigInteger;</td>
+		<td>Returns the result of the bitwise <code>OR</code> operation.<br>Operator <code>or</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> BitwiseXor(
+  <b>const</b> Left, Right: BigInteger): BigInteger;</td>
+		<td>Returns the result of the bitwise <code>XOR</code> operation.<br>Operator <code>xor</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> LogicalNot(
+  <b>const</b> Int: BigInteger): BigInteger;</td>
+		<td>Returns the result of the bitwise <code>NOT</code> operation.<br>Operator <code>not</code>.</td>
+	</tr>
+	<tr>
+		<td colspan="2">The following shift operators perform, unlike usual in Delphi, <em>arithmetic</em> shifts. This means that the sign bit is preserved, so negative numbers remain negative.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> LeftShift(
+  <b>const</b> Value: BigInteger;
+  Shift: Integer): BigInteger;</td>
+		<td>Shifts the specified <code>BigInteger</code> value the specified number of bits to the left (away from 0).
+The size of the <code>BigInteger</code> is adjusted accordingly.<br>Operator <code>shl</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> RightShift(
+  <b>const</b> Value: BigInteger;
+  Shift: Integer): BigInteger;</td>
+		<td>Shifts the specified <code>BigInteger</code> value the specified number of bits to the right (toward 0).
+The size of the <code>BigInteger</code> is adjusted accordingly. The sign is preserved, so <code>-128 shr 8</code> does not end up as 0, but as -1 instead.<br>Operator <code>shr</code>.</td>
+	</tr>
+</table>
+<h3 id="relational">Relational operators and function</h3>
+<p>The following relational operators and functiond are defined for BigIntegers.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>class operator</b> Equal(
+  <b>const</b> Left, Right: BigInteger): Boolean;</td>
+		<td>operator <code>=</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> NotEqual(
+  <b>const</b> Left, Right: BigInteger): Boolean;</td>
+		<td>operator <code>&lt;&gt;</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> GreaterThan(
+  <b>const</b> Left, Right: BigInteger): Boolean;</td>
+		<td>operator <code>&gt;</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> GreaterThanOrEqual(
+  <b>const</b> Left, Right: BigInteger): Boolean;</td>
+		<td>operator <code>&gt;=</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> LessThan(
+  <b>const</b> Left, Right: BigInteger): Boolean;</td>
+		<td>operator <code>&lt;</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> LessThanOrEqual(
+  <b>const</b> Left, Right: BigInteger): Boolean;</td>
+		<td>operator <code>&lt;=</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Compare(
+  <b>const</b> Left, Right: BigInteger): Integer;
+  <b>static</b>;</td>
+		<td>Returns -1 if <code>Left &lt; Right</code>; 1 if <code>Left &gt; Right</code>; 0 if <code>Left = Right</code></td>
+	</tr>
+</table>
+<h3 id="conversion">Conversion operators and functions</h3>
+<p>The following conversion functions perform a conversion to built-in Delphi types. If the value of the <var>BigInteger</var> is too large, an <var>EConvertError</var> is raised.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>function</b> AsDouble: Double;</td>
+		<td>Converts the <code>BigInteger</code> to a Double if that is possible. Raises an exception if not.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> AsInteger: Integer;</td>
+		<td>Converts the <code>BigInteger</code> to an Integer if that is possible. Raises an exception if not.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> AsCardinal: Cardinal;</td>
+		<td>Converts the <code>BigInteger</code> to a Cardinal if that is possible. Raises an exception if not.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> AsInt64: Int64;</td>
+		<td>Converts the <code>BigInteger</code> to an Int64 if that is possible. Raises an exception if not.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> AsUInt64: UInt64;</td>
+		<td>Converts the <code>BigInteger</code> to a UInt64 if that is possible. Raises an exception if not.</td>
+	</tr>
+</table>
+<p>The following implicit conversion operators (the conversions generally do not require a cast) perform a conversion from built-in Delphi types to a <var>BigInteger</var>.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>class operator</b> Implicit(
+  <b>const</b> Int: Integer): BigInteger;</td>
+		<td>Implicitly converts the specified Integer to a <code>BigInteger</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(
+  <b>const</b> Int: Cardinal): BigInteger;</td>
+		<td>Implicitly converts the specified Cardinal to a <code>BigInteger</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(
+  <b>const</b> Int: Int64): BigInteger;</td>
+		<td>Implicitly converts the specified Int64 to a <code>BigInteger</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(
+  <b>const</b> Int: UInt64): BigInteger;</td>
+		<td>Implicitly converts the specified UInt64 to a <code>BigInteger</code>.</td>
+	</tr>
+</table>
+<p>The following explicit conversion operators, (conversions requiring a cast) from <var>BigInteger</var> to built-in Delphi types do not raise exceptions, but truncate or sign extend the values to make them fit, just like Delphi does.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>class operator</b> Explicit(
+  <b>const</b> Int: BigInteger): Integer;</td>
+		<td>Explicitly converts the specified <code>BigInteger</code> to an <code>Integer</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Int: BigInteger): Cardinal;</td>
+		<td>Explicitly converts the specified <code>BigInteger</code> to a <code>Cardinal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Int: BigInteger): Int64;</td>
+		<td>Explicitly converts the specified <code>BigInteger</code> to an <code>Int64</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Int: BigInteger): UInt64;</td>
+		<td>Explicitly converts the specified <code>BigInteger</code> to an <code>UInt64</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Int: BigInteger): Double;</td>
+		<td>Explicitly converts the specified <code>BigInteger</code> to a <code>Double</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> ADouble: Double): BigInteger;</td>
+		<td>Explicitly converts the specified <code>Double</code> to a <code>BigInteger</code>, using the constructor for that. More about that can be found under <a href="#ctors">constructors</a>, above.</td>
+	</tr>
+</table>
+<h4 id="toByteArray">Conversion to bytes</h4>
+<p>The individual bytes in the array returned by the following method appear in little-endian order.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>function</b> ToByteArray: TArray&lt;Byte&gt;;</td>
+		<td>Converts a <code>BigInteger</code> value to a byte array. The array is in <em>little-endian</em> order, i.e. the least significant byte comes first.</td>
+	</tr>
+</table>
+<p>Negative values are written to the array using two&#8217;s complement representation in the most compact
+form possible. For example, -1 is represented as a single byte whose value is $FF instead of as an array
+with multiple elements, such as $FF, $FF or $FF, $FF, $FF, $FF.</p>
+<p>Because two&#8217;s complement representation always interprets the highest-order bit of the last byte in
+the array (the byte at position <var>High(Array))</var> as the sign bit, the method returns a byte array with
+an extra element whose value is zero to disambiguate positive values that could otherwise be interpreted
+as having their sign bits set. For example, the value 120 or $78 is represented as a single-byte array:
+$78. However, 129, or $81, is represented as a two-byte array: $81, $00. Something similar applies to
+negative values: -179 (or -$B3) must be represented as $4D, $FF.</p>
+<p>You can, inversely, convert such a byte array to a <var>BigInteger</var> again, using the already mentioned:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>constructor</b> Create(
+  <b>const</b> Bytes: <b>array of</b> Byte); <b>overload</b>;</td>
+		<td>Sets up a <code>BigInteger</code> using the bytes in <code>Bytes</code> as a two&#8217;s complement value. The opposite of the function <code>ToByteArray</code>.</td>
+	</tr>
+</table>
+<h3 id="math">Mathematical methods</h3>
+<p>The following mathematical methods are implemented:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>class function</b> Abs(
+  <b>const</b> Int: BigInteger): BigInteger; <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the absolute value of a <code>BigInteger</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Abs: BigInteger; <b>overload</b>;</td>
+		<td>Returns the absolute value of the current <code>BigInteger</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> GreatestCommonDivisor(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Returns the (positive) greatest common divisor of the specified <code>BigInteger</code> values.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Ln(
+  <b>const</b> Int: BigInteger): Double; <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the natural logarithm of the value in Int.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Ln: Double; <b>overload</b>;</td>
+		<td>Returns the natural logarithm of the current value.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Log(
+  <b>const</b> Int: BigInteger;
+  Base: Double): Double; <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the logarithm to the specified base of the value in Int.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Log(Base: Double): Double; <b>overload</b>;</td>
+		<td>Returns the logarithm to the specified base of the current value.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Log2(
+  <b>const</b> Int: BigInteger): Double; <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the logarithm to base 2 of the value in Int.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Log2: Double; <b>overload</b>;</td>
+		<td>Returns the logarithm to base 2 of the current value.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Log10(
+  <b>const</b> Int: BigInteger): Double; <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the logarithm to base 10 of the value in Int.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Log10(
+  <b>const</b> Int: BigInteger): Double; <b>overload</b>;</td>
+		<td>Returns the logarithm to base 10 of the current value.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Max(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Returns the greater of two specified values.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Min(
+  <b>const</b> Left, Right: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Returns the lesser of two specified values.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> ModPow(
+  <b>const</b> Value: BigInteger;
+  Exponent: Integer;
+  <b>const</b> Modulus: BigInteger): BigInteger; <b>static</b>;</td>
+		<td>Returns the specified modulus value of the specified value raised to the specified power.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Pow(
+  <b>const</b> Value: BigInteger;
+  Exponent: Integer): BigInteger; <b>static</b>;</td>
+		<td>Returns the specified value raised to the specified power.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class function</b> ModInverse(
+  <b>const</b> Value, Modulus: BigInteger): BigInteger;
+  <b>static</b>;</td>
+		<td>Returns the modular inverse of Value mod Modulus.</td>
+	</tr>
+	<tr>
+		<td class="except">Returns an <code>EInvalidArgument</code> exception if there is no modular inverse.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> NthRoot(<b>const</b> Radicand: BigInteger;
+  Nth: Integer): BigInteger; <b>static</b>;</td>
+		<td>Returns the <a href="https://en.wikipedia.org/wiki/Nth_root">nth root</a> of the radicand. This means that, for instance, with <code>Nth = 3</code>, it returns the cube root. With <code>Nth = 2</code>, it returns the same as <code>Sqrt</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class procedure</b> NthRootRemainder(
+  <b>const</b> Radicand: BigInteger; Nth: Integer;
+  <b>var</b> Root, Remainder: BigInteger); <b>static</b>;</td>
+		<td>Puts the nth root of the radicand in <code>Root</code> and the remainder in <code>Remainder</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Sqrt(
+  <b>const</b> Radicand: BigInteger): BigInteger; <b>static</b>;</td>
+		<td>Returns the square root of the radicand.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class procedure</b> SqrtRemainder(
+  <b>const</b> Radicand: BigInteger;
+  <b>var</b> Root, Remainder: BigInteger); <b>static</b>;</td>
+		<td>Puts the square root of the radicand in <code>Root</code> and the remainder in <code>Remainder</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Sqr(
+  <b>const</b> Value: BigInteger): BigInteger; <b>static</b>;</td>
+		<td>Returns the square of the given <code>BigInteger</code>, i.e. <code>Value</code> * <code>Value</code>.</td>
+	</tr>
+</table>
+<h3 id="bits">Bit fiddling</h3>
+<p>The following methods to do bit fiddling are implemented. They follow two&#8217;s complement semantics, so a value of, say, <var>-$1234000</var> is regarded as <var>$EDCC0000</var> and bits are accessed accordingly. You can access bits past the current size of the <var>BigInteger</var>. The <var>BigInteger</var> is expanded if that is necessary to contain the new value.</p>
+<p>For what it&#8217;s worth: for <em>negative</em> values, these methods can be slow (because of the need to turn the internal sign-magnitude format into two&#8217;s complement) and thus are not fit for the implementation of bit sets and the like.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>function</b> TestBit(Index: Integer): Boolean;</td>
+		<td>Returns <code>True</code> if the bit at the given position is set.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> SetBit(Index: Integer): BigInteger;</td>
+		<td>Returns a new <code>BigInteger</code> with the given bit set.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ClearBit(Index: Integer): BigInteger;</td>
+		<td>Returns a new <code>BigInteger</code> with the given bit cleared.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> FlipBit(Index: Integer): BigInteger;</td>
+		<td>Returns a new <code>BigInteger</code> with the given bit flipped.</td>
+	</tr>
+</table>
+<div class="notabene">
+<p>Note that the above does not mean that the size of a <var>BigInteger</var> is always expanded if you access a bit past its size. Say, you have a <var>BigInteger</var> like this:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">Q1</span><span class="o">,</span> <span class="n">Q2</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">Q1</span> <span class="o">:=</span> <span class="s">&#39;-$12&#39;</span><span class="o">;</span>
+</pre></div>
+
+<p>The two&#8217;s complement value of that is <var>$FFFFFFEE</var>, or <var>$FFFFFFFFFFFFFFEE</var> or even more <var>$F</var>&#8216;s in front, because the value is negative. In other words, in two&#8217;s complement, any bit beyond the most significant bit of a negative value is regarded as being set (and likewise, any bit beyond the most significant bit of a positive value or 0 is regarded as being clear). So doing:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span>  <span class="n">Q2</span> <span class="o">:=</span> <span class="n">Q1</span><span class="o">.</span><span class="n">SetBit</span><span class="p">(</span><span class="mi">100000</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>does not return a different value, because, in two&#8217;s complement, bit 100000 is regarded as being set anyway. The result is still  <var>-$12</var>, so in this case, <var>SetBit</var> simply returns <var>Self</var>.</p>
+<p>Note that <var>FlipBit</var> will always return a different value.</p>
+</div>
+<p>The following functions also provide information about the bits of a <var>BigInteger</var>:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>function</b> BitLength: Integer;</td>
+		<td>Returns the bit length, the minimum number of bits needed to represent the value, excluding the sign bit. At the same time, this is the index of the highest set bit.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> BitCount: Integer;</td>
+		<td>Returns the number of set bits (cardinality) in the value.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> LowestSetBit: Integer;</td>
+		<td>Returns the bit index of the lowest bit that is set, which is, at the same time, the number of trailing zero bits.</td>
+	</tr>
+</table>
+<h2 id="properties">Properties</h2>
+<p>The following properties are defined by a <var>BigInteger</var>. Apart from the last one, <var>Base</var>, they are all instance properties describing the <var>BigInteger</var>.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>property</b> Size: Integer <b>read</b>;</td>
+		<td>The number of limbs used for the magnitude.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>property</b> Allocated: Integer <b>read</b>;</td>
+		<td>The number of limbs actually allocated. If the <code>RESETSIZE</code> conditional is defined, the internal <code>Compact</code> procedure will occasionally shrink an allocated array that is too large. That can affect performance, so by default, allocations are never shrunk. Of course, if a <code>BigInteger</code> goes out of scope, the allocated array will be released completely. </td>
+	</tr>
+	<tr>
+		<td class="source"><b>property</b> Negative: Boolean <b>read</b>;</td>
+		<td class="source"><code>True</code> if the <code>BigInteger</code> is negative.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>property</b> Sign: Integer <b>read</b> <b>write</b>;</td>
+		<td>Either <code>$80000000</code> if the <code>BigInteger</code> is negative, or <code>$00000000</code> if it is not negative.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>property</b> Magnitude: TMagnitude <b>read</b>;</td>
+		<td>The array of unsigned 32-bit integers containing the magnitude of the <code>BigInteger</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> Base: TNumberBase <b>read</b> <b>write</b>;</td>
+		<td>The default numeric base to be used for input and output.</td>
+	</tr>
+</table>
+<h2 id="defines">Conditional defines</h2>
+<p>The following conditional defines can be used. Note that some are off by default. This is reflected in the source file, e.g. the conditional <var>PUREPASCAL</var> is easily turned off by turning</p>
+<pre>
+<span class="cp">{$DEFINE PUREPASCAL}</span>
+</pre>
+<p>into a mere comment:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="cm">{ $DEFINE PUREPASCAL}</span>
+</pre></div>
+
+<table>
+	<tr>
+		<td><code>PUREPASCAL</code></td>
+		<td>If this conditional is set, no assembler is used.</td>
+	</tr>
+	<tr>
+		<td><code>BIGINTEGERIMMUTABLE</code></td>
+		<td>If this conditional is set, <var>BigIntegers</var> are being treated as immutable. <var>Inc()</var> and <var>Dec()</var> are not defined, and <code>RESETSIZE</code> has no effect.</td>
+	</tr>
+	<tr>
+		<td><code>RESETSIZE</code></td>
+		<td>If this conditional is set, the <var>Compact</var> internal routine shrinks the internal buffer if the required size of the <var>BigInteger</var> gets smaller than half of the allocated size. This can reduce memory usage, bit is can also make code a little slower. By default, this is off, and buffers are never shrunk. Note that if <var>BigIntegers</var> are immutable, this has no effect.</td>
+	</tr>
+	<tr>
+		<td><code>EXPERIMENTAL</code></td>
+		<td>This conditional is can be used to shield off working code to do experiments. See text box below.</td>
+	</tr>
+</table>
+<div class="notabene">
+<p>During development, I use the <var>Experimental</var> conditional to shield off existing and working (but perhaps too slow) code from experimental code, by doing something like this:</p>
+<pre>
+  <span class="cp">{$IFDEF Experimental}</span>
+    <span class="c1">// ... the new, experimental code</span>
+  <span class="cp">{$ELSE !Experimental}</span>
+    <span class="c1">// ... the working original code</span>
+  <span class="cp">{$ENDIF !Experimental}</span>
+</pre>
+<p>With this setup, it is easy to switch between working, original code and new code, e.g. to debug the values the new code should produce (i.e. the values the original working code already produces), just by turning Experimental off or on.</p>
+</div>
+<h2 id="internals">Internal format</h2>
+<p>The internal format of a <var>BigInteger</var> is quite simple. It consists of two <b>private</b> data members (fields). They should only be manipulated indirectly, using the various methods and operators defined for the <var>BigInteger</var>. Of course you can access them using a trick, but it is not recommended.</p>
+<table>
+	<tr>
+		<th>Field</th>
+		<th>Type</th>
+		<th>Function</th>
+		<th></th>
+	</tr>
+	<tr>
+		<td><code>FData</code></td>
+		<td><code>TArray&lt;TLimb&gt;</code></td>
+		<td>Magnitude</td>
+		<td>The magnitude of the <code>BigInteger</code></td>
+	</tr>
+	<tr>
+		<td><code>FSize</code></td>
+		<td><code>Integer</code></td>
+		<td>Size and sign bit</td>
+		<td>The lower 31 bits contain the number of limbs the magnitude has, the top bit contains the sign bit (if the bit is set, the <code>BigInteger</code> is negative)</td>
+	</tr>
+</table>
+<p>Note that <var>FSize</var> is not two&#8217;s complement either. The lower bits are unsigned, and the sign bit has no relation to them. So negating a <var>BigInteger</var> is as simple as flipping the top bit of <var>FSize</var>.</p>
+<p>In the above, the term &#8220;limb&#8221; is used a few times. A <var>TLimb</var> is one of the elements of the array that forms the magnitude of the <var>BigInteger</var>. It is declared as:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">type</span>
+  <span class="n">PLimb</span> <span class="o">=</span> <span class="o">^</span><span class="n">TLimb</span><span class="o">;</span>
+  <span class="n">TLimb</span> <span class="o">=</span> <span class="k">type</span> <span class="n">UInt32</span><span class="o">;</span>
+</pre></div>
+
+<p>Even in 64-bit Windows, I decided to use the same 32-bit limbs. This makes some 64-bit code a lot easier, and probably not slower.</p>
+<h2 id="speed">Speed</h2>
+<p>For Windows, most of the time critical routines are implemented in 32-bit or 64-bit built-in assembler. For other platforms, or if the <var>PUREPASCAL</var> conditional is defined, they are completely implemented in plain Object Pascal. I optimized the routines as much as I could, sometimes with the help of the good people on <a href="http://www.stackoverflow.com">StackOverflow.com</a> (see sources).</p>
+<h4>Optimizations</h4>
+<p>Many of the routines use unrolled loops and other small-scale optimizations, not only in assembler, but also in <var>PUREPASCAL</var>. Most of the 64 bit assembler processes 64 bit (i.e. 2 limbs) at once. If this made sense, 64 bit variables were used. Just read the source code and see for yourself.</p>
+<p>After a lot of reading and testing I was able to implement higher level, <a href="https://en.wikipedia.org/wiki/Divide_and_conquer_algorithms">divide-and-conquer</a> algorithms for faster operations (see, for example, <a href="https://www.cs.berkeley.edu/~vazirani/algorithms/chap2.pdf">this pdf</a> and <a href="http://www.geeksforgeeks.org/divide-and-conquer-set-1-find-closest-pair-of-points/">this website</a> as well). As the Wikipedia article says: A divide and conquer algorithm works by recursively breaking down a problem into two or more sub-problems of the same (or related) type (divide), until these become simple enough to be solved directly (conquer).</p>
+<h5>Karatsuba and Toom-Cook 3-way</h5>
+<p>For faster multiplication, recursive algorithms described by <a href="https://en.wikipedia.org/wiki/Karatsuba_algorithm">Anatolii Alexeevitch Karatsuba</a> and by <a href="https://en.wikipedia.org/wiki/Toom%E2%80%93Cook_multiplication">Andrei Toom and Stephen Cook</a> (the 3-way algorithm) were implemented.</p>
+<p>These are much more complicated than simple base case multiplication, but also asymptotically faster. However, due to the overhead in these functions, they are only faster if the sizes of the <var>BigIntegers</var> are above certain thresholds. That is why multiplication only uses <em>Karatsuba</em> when both sizes are above <var>BigInteger.KaratsubaThreshold</var> and it uses <em>Toom-Cook 3-way</em> when the size of one of both operands is above <var>BigInteger.ToomCook3Threshold</var>. These thresholds differ for 32-bit and 64-bit, as well as for <var>PUREPASCAL</var> or assembler-based code.</p>
+<p>Usually, the <var>Multiply()</var> function will decide which algorithm is used, but I also made functions <var>MultiplyBaseCase</var> (normal &#8220;schoolbook&#8221; multiplication), <var>MultiplyKaratsuba</var> and <var>MultiplyToomCook3</var> public, if you have a special reason to use one of these. Note that <var>MultiplyToomCook</var> falls back to Karatsuba, and <var>MultiplyKaratsuba</var> falls back to base case if the operands do not meet the threshold criteria.</p>
+<p>Because of the recursion, both algorithms are <strong>much</strong> faster than normal &#8220;schoolbook&#8221; multiplication. I measure a speed increase of almost 10 for <var>BigIntegers</var> with more than 6,400 limbs (a limb is the basic building block of <var>BigInteger</var>, a 32 bit unsigned integer), i.e. more than 61,000 decimal digits.</p>
+<p>There are faster, even more complicated algorithms, e.g. the <acronym title="Fast Fourier Transform">FFT</acronym>-based <em><a href="https://en.wikipedia.org/wiki/Sch%C3%B6nhage%E2%80%93Strassen_algorithm">Schönhage-Strassen algorithm</a></em> for very large <var>BigIntegers</var>. I did not implement any of those yet.</p>
+<h5>Burnikel-Ziegler</h5>
+<p>For faster division (and modulus), I implemented the divide-and-conquer algorithm described by <a href="http://cr.yp.to/bib/1998/burnikel.ps">Christoph Burnikel and Joachim Ziegler</a>. The speed of this is more or less limited by the speed of multiplication. It mainly consists of two routines, <var>DivTwoDigitsByOne</var> and <var>DivThreeHalvesByTwo</var>, which call each other recursively until sizes get below a certain threshold. Then normal base case (&#8220;Knuth&#8221;) division is used. The paper linked to explains the algorithm quite nicely, without much ado. It is quite a bit faster than normal &#8220;Knuth&#8221; division, especially for very large values.</p>
+<p>There are faster algorithms, e.g. the <em><a href="https://en.wikipedia.org/wiki/Barrett_reduction#Barrett_algorithm">Barrett algorithm</a></em> or <em><a href="http://alicebob.cryptoland.net/understanding-the-montgomery-reduction-algorithm/">Montgomery reduction</a></em> for extremely large <var>BigIntegers</var>, but I did not implement any of those yet.</p>
+<div class="notabene">
+<p>It took me a while to wrap my head around stuff like Karatsuba (OK, that one was easy), Toom-Cook, Burnikel-Ziegler, Miller-Rabin, Newton-Raphson, Schönhage-Strassen, Barrett, Montgomery, etc. I have done <strong>a lot</strong> of reading, and while doing that, I learned a lot of other things as well.</p>
+</div>
+<h4>Allocation</h4>
+<p>As described above, if the <var>RESETSIZE</var> conditional is defined, the internal <var>Compact</var> procedure will shrink the size of the allocated array if <var>Size</var> becomes less than half the allocated size (<var>Length</var>) of the <var>FData</var> array. Such a reallocation can negatively affect performance, so by default, the conditional is not defined, and <var>FData</var> is never shrunk. But this does <strong>not</strong> mean that eventually, you will get an enormous amount of memory leaks. <var>FData</var> is a normal dynamic array, so if the last reference to it is lost, it will be freed entirely.</p>
+<h4>Copy-on-write (COW)</h4>
+<p>The methods and operators of <var>BigInteger</var> follow the COW principle. This means that if you just assign one <var>BigInteger</var> to another, only a shallow copy is made. The <var>FData</var> pointer is copied and its reference count is updated, but the entire contents of the <var>FData</var> are not copied. Because of this, several <var>BigIntegers</var> with the same value can share one <var>FData</var> array. Only if one of these <var>BigIntegers</var> is about to be modified, a new copy of the data for that <var>BigInteger</var> is made, while the others can still reference the original <var>FData</var>.</p>
+<p>An example:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">,</span> <span class="n">C</span><span class="o">,</span> <span class="n">D</span><span class="o">:</span> <span class="n">BigInteger</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="mi">17</span><span class="o">;</span>      <span class="c1">// A gets new FData array with contents 17</span>
+  <span class="n">B</span> <span class="o">:=</span> <span class="n">A</span><span class="o">;</span>       <span class="c1">// B.FData points to same array as A.FData</span>
+  <span class="n">C</span> <span class="o">:=</span> <span class="n">B</span><span class="o">;</span>       <span class="c1">// C.FData points to same array as B.FData and A.FData</span>
+  <span class="n">B</span> <span class="o">:=</span> <span class="n">A</span> <span class="o">+</span> <span class="mi">1</span><span class="o">;</span>	<span class="c1">// B gets new array, but A and C still reference array with value 17.</span>
+  <span class="o">...</span>
+</pre></div>
+
+<p class="notabene">Note that, despite of the above, most of the time, <var>BigIntegers</var> should and can be treated as <em>immutable</em>, i.e. most methods or operators operating on <var>BigIntegers</var> return a new one, instead of changing the value of one of the operands. Even a function like <var>SetBit</var> does not modify the <var>BigInteger</var> on which it is called. It returns a new one with the given bit set. Only some self-referential instance methods modify the value of <var>Self</var> and <var>Inc</var> and <var>Dec</var> modify the value of the operand.</p>
+<h4>Partial-flags stall problems</h4>
+<p>This is a problem that caused me some headaches before I could solve it. I noticed that on some CPUs, against all expectations, the <var>PUREPASCAL</var> routines were <em>faster</em> than the assembler routines. This turned out to be due to a partial-flags stall.</p>
+<p>In assembler, on some &#8220;older&#8221; CPUs, certain loop code combining the opcodes <var>INC</var> and/or <var>DEC</var> with <var>ADC</var> and/or <var>SBB</var> or other instructions reading the carry flag, can cause a considerate slowdown (up to 3 times as slow), because of a so called partial-flags stall, which happens when instructions like <var>INC</var> or <var>DEC</var> write only some of the flags, while other instructions (e.g. <var>ADC</var> and <var>SBB</var>) read other flags.</p>
+<p>I coded routines (using <var>LEA</var> and <var>JECXZ/JRCXZ</var> instead of <var>INC/DEC/JNE</var>) that avoid that problem, but on CPUs that do not have the problem, these modified routines are a bit slower than the &#8220;plain&#8221; routines. So now, at startup, the unit determines, with a few timing loops, which of the routines it should use: the plain ones or the modified ones. So, on CPUs that are not affected, plain code using <var>INC/DEC/JNE</var> is used. That is faster than the modified procedures. But on older, affected CPUs, modified code using <var>LEA/JECXZ</var> is used. On these CPUs, the modified code is <strong>much</strong> faster than the plain code. At the moment, only code for addition and subtration is different. The problem does not occur in other routines, probably because in these routines another instruction (e.g. <var>ADD</var> or <var>CMP</var>) will set the full flags register before it is read.</p>
+<p>But every now and then, due to unexpected events happening that mess up the timing, the decision taken by the unit can be wrong, or you may have other reasons to choose one implementation over the other. For that, you can use:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">BigInteger</span><span class="o">.</span><span class="n">AvoidPartialFlagsStall</span><span class="p">(</span><span class="k">True</span><span class="p">)</span><span class="o">;</span> <span class="c1">// True to make BigInteger use modified routines,</span>
+                                         <span class="c1">// False to make it use plain ones.</span>
+                                         <span class="c1">// Omit routine to keep the setting the unit</span>
+                                         <span class="c1">// measured.</span>
+</pre></div>
+
+<p>Whether plain or modified routines are used can be queried from the property:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>property</b> StallAvoided: Boolean;</td>
+		<td>Returns <code>True</code> if modified routines are used, or <code>False</code> for plain routines.</td>
+	</tr>
+</table>
+<p class="notabene">If you know a better way to determine the affected CPUs than the simple timing loops I am using, please
+<a href="mailto:Rudy%20Velthuis%20%3Carticles@rvelthuis.de%3E?subject=Partial%20flags%20stall%20avoidance">send me a note</a>.</p>
+<h4>Bitwise operators and negative values</h4>
+<p>As I explained already, bitwise operators like <var>and</var>, <var>or</var> and <var>xor</var> use two&#8217;s complement semantics. This means that before the operations on the values are performed, they are converted from the usual sign-magnitude to two&#8217;s complement. For positive values, that means that nothing has to be done, but negative values must be negated completely. I found ways to get around that, partially. People on <a href="http://stackoverflow.com/questions/32297820/bitwise-operations-on-sign-magnitude-big-integers">StackOverflow</a> helped me, as well as the many bitwise tricks mentioned in <a href="http://www.hackersdelight.org/basics2.pdf">Hacker&#8217;s Delight</a>.</p>
+<h2 id="visualizer">Visualizer</h2>
+<p>All the time when working, to find the numeric value of a <var>BigInteger</var>, let&#8217;s call it <var>X</var>, in the debugger, I had to either add a watch entry with <var>X.ToString</var>, or I had to run a little piece of code. So I decided to write a <em>debugger visualizer</em> for it. Here you can see it in action:</p>
+<p><img src="../images/bigintegervisualizer.png" alt="" /></p>
+<p>Here value <var>A</var>, which was initialized with the string above it, is displayed in the tooltip.</p>
+<p>The visualizer package currently comes in source format, which you only have to install in the IDE (click <em>Install</em> in the context menu in the <em>Project Manager</em>). Make sure that the <var>BigNumbers.dpk</var> package was built first and that the visualizer package references its <var>.dcp</var> file. I intend to write an installer for this, but please don&#8217;t hurry me, as this is not something I have done before.</p>
+<p>Currently, the code on <a href="https://github.com/rvelthuis/BigNumbers/tree/master/Visualizers">GitHub</a> contains three projects.</p>
+<ul>
+	<li><em>BigNumbers.dproj</em> is a package with <em>Velthuis.BigInteger</em>, <em>Velthuis.BigDecimal</em> and some other units, which is required by (and must be installed before) the second package:</li>
+	<li><em>BigNumVisualizers.dproj</em> is a package expert, which can be loaded into the IDE and then installed (e.g. from the context menu of the IDE&#8217;s Project Manager).</li>
+	<li><em>BigNumberVisualizers.dproj</em> is a DLL expert, which must be installed using the registry.</li>
+</ul>
+<h2 id="fpc">FreePascal</h2>
+<p>In <var>{$mode delphi}</var>, it is possible to compile the units. <em>FreePascal</em> doesn&#8217;t seem to use segmented unit names (yet), so you&#8217;ll have to rename some of the used units and qualifiers like <var>System.Math</var> or <var>System.SysUtils</var> to simply <var>Math</var> or <var>SysUtils</var>. At first, you&#8217;ll have to <var>{$DEFINE PUREPASCAL}</var>, because making the assembler work satisfactorily could be quite a job. It seems to work alright, if you set <var>{$asmmode intel}</var>, but it is a little finicky. Stuff like <var>LEA EAX,[EDX + EDI*CLimbSize]</var> seems to cause problems, but <var>[EDX + CLimbSize*EDI]</var> works. That is a bit of a problem for me, because I most of the time use the former variety. But I guess that, with enough time on your hands, you can make it work.</p>
+<p>Some of the tricky routines, e.g. <var>ToString</var>, which uses <var>RecursiveToString</var>, which in its turn needs an exact alignment of bytes to get a usable string, don&#8217;t work, but in the meantime &#8212; until you solved the problem &#8212; you can e.g. use (or wrap or rename) <var>.ToStringClassic(10)</var> instead. I guess the tricky routines just need some work and some debugging to make them work under <em>FreePascal</em>. I only tried a quick and dirty test, did not do any extensive tests, but it is obviously possible to make it work. Just don&#8217;t give up immediately.</p>
+<p>Types like <var>TArray<Bla></var> don&#8217;t seem to work. And there is no way you can define an <var>array of BigInteger</var> <em>before</em> <var>BigInteger</var> is defined, so you will have to define a type <var>BigIntegerArray = array of BigInteger</var> <em>inside</em> the <var>BigInteger</var> record, as a nested type. You will meet other, similar problems. Another was the fact that there is no <var>DivMod()</var> function for <var>UInt64</var> types, so you will have to either use the one for <var>Longint</var> or use <var>div</var> and <var>mod</var> separately. It could be that the change I made there is one of the causes for the failure of <var>RecursiveToString</var>. This needs some investigation.</p>
+<p>There will be other, simple problems and it is well possible that there are a few not-so-simple problems. But it looks as if <var>BigIntegers</var> can be used in <em>FreePascal</em>.</p>
+<p>Good luck!</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>I hope this code is useful to you. If you use some of it, please credit me. If you modify or improve the unit, please send me the modifications at <a href="mailto:mailto:Rudy%20Velthuis%20%3Carticles@rvelthuis.de%3E?subject=BigIntegers">this e-mail address</a>.</p>
+<p>I may improve or enhance the unit myself, and I will try to post changes here. But this is not a promise. Please don&#8217;t request features.</p>
+<p><em>Rudy Velthuis</em></p>
+<div class="disclaimer">
+
+<h3>Standard Disclaimer for External Links</h3>
+
+<p>These links are being provided as a convenience and for
+informational purposes only; they do not constitute an endorsement or
+an approval of any of the products, services or opinions of the
+corporation or organization or individual. I bear no responsibility
+for the accuracy, legality or content of the external site or for that
+of subsequent links. Contact the external site for answers to
+questions regarding its content.</p>
+
+<h4>Disclaimer and Copyright</h4>
+
+<p>The coding examples presented here are for illustration purposes
+only. The author takes no responsibility for end-user use. All content
+herein is copyrighted by Rudy Velthuis, and may not be
+reproduced in any form without the author's permission. Source code
+written by Rudy Velthuis presented as download is subject to the
+license in the files.</p>
+
+</div>
+
+
+<!-- /Content -->
+
+        </div>
+
+<!-- Footer-->
+
+        <footer><div id="footer">
+          <div id="validators">
+            <a href="http://validator.w3.org/check?uri=referer">
+              <img src="../images/valid-html5.png" alt="Valid HTML 5!" height="15" width="80" /></a>
+            <a href="http://jigsaw.w3.org/css-validator/">
+              <img src="../images/valid-css.png" alt="Valid CSS!" height="15" width="80" /></a>
+
+    <!-- Begin W3Counter Secure Tracking Code -->
+
+            <script src="https://www.w3counter.com/securetracker.js"></script>
+            <script>
+            //<![CDATA[
+              w3counter(25496);
+            //]]>
+            </script>
+
+            <noscript>
+              <p style="display: inline"><a href="http://www.w3counter.com">
+                <img src="https://www.w3counter.com/tracker.php?id=25496" alt="W3Counter" />
+              </a></p>
+            </noscript>
+
+    <!-- End W3Counter Secure Tracking Code-->
+
+          </div>
+        </div></footer>
+      </div>
+
+<!-- Copyright notice and last update -->
+
+      <div id="copyright">
+        <p><img width="108" height="65" src="../images/teamb-logo.png"
+                                        title="TeamB logo" alt="TeamB logo"></p>
+          <p><a href="http://www.embarcadero.com/products/rad-studio">
+            <img src="../images/MVP_logo_Delphi_100x100_V3.jpg"
+                 alt="Embarcadero MVP for Delphi" title="MVP" /></a></p>
+        <p>
+          <span id="copy-p" class="nowrap">Copyright © 2014</span>
+          <span class="nowrap">by Rudy Velthuis</span></p>
+        <p><span id="date-p" class="nowrap"> </span></p>
+      </div>
+    </div></article>
+  </div>
+
+  <p id="back-to-top">
+    <a href="#top"><span></span>Back to top</a>
+  </p>
+
+  <script src="../js/jquery.min.js"></script>
+  <script src="../js/rdc-menu.js"></script>
+</body>
+</html>

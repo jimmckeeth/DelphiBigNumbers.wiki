@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="generator" content="Jekyll content generator" />
+  <title>Rudy's Delphi Corner - BigDecimals unit</title>
+  <meta name="Author" content="Rudy Velthuis" />
+  <meta name="keywords" content="Embarcadero Delphi C++Builder programming components articles programs free source code links" />
+<!--[if lt IE 9]><!-->
+  <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+<!--<![endif]-->
+  <link rel="shortcut icon" href="../favicon.ico" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-print.css" media="print" />
+  <link rel="stylesheet" type="text/css" href="../css/rdc-style.css" media="screen" />
+  <style type="text/css">
+    td.source
+    {
+      font-family: "Consolas", "Inconsolata", "Droid Sans Mono", monospace;
+      font-size: 95% !important;
+      white-space: pre;
+      width: 50% !important;
+    }
+
+    td.except,
+    td.except code
+    {
+      background-color: hsl(0, 100%, 98%) !important;
+    }
+
+    td.source b
+    {
+      color: #C02020;
+      font-weight: normal;
+    }
+
+    td.source i,
+    td.source em
+    {
+      color: #4488CC;
+      font-style: italic;
+    }
+
+    td em code
+    {
+      color: hsl(240, 100%, 40%);
+      font-style: normal;
+      white-space: pre;
+    }
+
+    td.w
+    {
+      background-color: #FFFFFF !important;
+      border: none !important;
+    }
+
+  </style>
+</head>
+
+<body>
+  <div id="horizon">
+    <header><div id="header">
+      <div id="boholbeach" title="Beach on Panglao Island, Bohol, Philippines">
+        <p>Rudy's <span>Delphi</span> Corner</p>
+      </div>
+    </div></header>
+
+<!-- Main navigation -->
+    
+    <nav><div id="nav">
+      <ul id="navul">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../articles/index.html">Articles</a></li>
+        <li><a href="../downloads.html">Downloads</a>
+          <ul>
+            <li><a href="../programs/index.html">Free code</a></li>
+            <li><a href="../downloads.html">All downloads</a></li>
+          </ul>
+        </li>
+
+        <li><a href="../links.html">Links</a>
+          <ul>
+            <li><a href="../links.html">General</a></li>
+            <li><a href="../blogs.html">Blogs</a></li>
+          </ul>
+        </li>
+        <li><a href="../personal.html">About</a>
+          <ul>
+            <li><a href="../personal.html">Rudy</a></li>
+            <li><a href="../delphi.html">Delphi</a></li>
+            <li><a href="../teamb.html">TeamB</a></li>
+            <li><a href="../jedi.html">Project JEDI</a></li>
+          </ul>
+        </li>
+        <li><a href="../credits.html">Credits</a></li>
+      </ul>
+    </div></nav>
+    
+    <article><div id="main">
+      <div id="maintext">
+        <div id="maintextcontents">
+
+<!-- Secondary navigation -->
+
+<div id="sidebar">
+<h4>Related</h4>
+<ul>
+  <li><a href="bigintegers.html">BigIntegers</a></li>
+  <li><a href="decimals.html">Decimals</a></li>
+  <li><a href="../articles/articles-floats.html">Floating point numbers</a></li>
+</ul>
+  <h4>See also</h4>
+  <ul>
+    <li><a href="../index.html">Home</a></li>
+    <li><a href="../articles/index.html">Articles</a></li>
+    <li><a href="../programs/index.html">Free code</a></li>
+    <li><a href="../downloads.html">Downloads</a></li>
+  </ul>
+  <h4>Links</h4>
+  <ul>
+    <li><a href="../links.html">My Delphi links</a></li>
+    <li><a href="../blogs.html">My blog links</a></li>
+    <li><a href="http://rvelthuis.blogspot.de/">My blog</a></li>
+  </ul>
+</div>
+
+<!-- Content -->
+
+<div id="top"></div>
+
+<h1>BigDecimals for Delphi</h1>
+<p class="notabene sans"><b>An up-to-date version of this and other files can be found in my <a href="https://github.com/rvelthuis/DelphiBigNumbers"><em>DelphiBigNumbers</em> project on GitHub</a>.</b></p>
+<h2>BigDecimals</h2>
+<blockquote>
+<p><cite>Ten decimal places of π are sufficient to give the circumference of the earth to a fraction of an inch, and thirty decimal places would give the circumference of the visible universe to a quantity imperceptible to the most powerful microscope.</cite> &#8212; Simon Newcomb</p>
+</blockquote>
+<p>Floating point arithmetic can be very useful for non-integer calculations. The fact that they are hardware supported makes them fast, but due to the fact that the currently usual <a href="https://en.wikipedia.org/wiki/IEEE_754">IEEE-754</a> types Single (<em><a href="https://en.wikipedia.org/wiki/Single-precision_floating-point_format">binary32</a></em>) and Double (<em><a href="https://en.wikipedia.org/wiki/Double-precision_floating-point_format">binary64</a></em>) are not only limited in size, <a href="../articles/articles-floats.html">they are also limited in precision and range</a>.</p>
+<p>Despite the statement in the quote above, sometimes a very high precision is needed. One example are certain financial calculations. The exact calculation of annual rates might require a precision of as much as 2191 digits, <a href="http://speleotrove.com/decimal/decifaq1.html#needed">as described on this website</a>. The exact calculation of certain physical or mathematical constants like &pi; or <em>e</em> might even require a much higher precision.</p>
+<p>I already implemented something every Delphi user should have at their disposal, <a href="bigintegers.html"><code>BigIntegers</code></a>, and now I also implemented the logical next step: <var>BigDecimals</var>. They are multi-precision, decimal floating point types. A few years ago, I implemented a Delphi version of the .NET-compatible <a href="decimals.html"><var>Decimal</var></a> type. <var>BigDecimal</var> is the big version of that, with an almost unlimited precision and almost unlimited range.</p>
+<p class="notabene"><var>BigDecimal</var> has a range that can vary between -536,870,912 and &plus;536,870,912, so the tiniest value that can be represented is 1 &times; 10<sup>-536,870,912</sup> and the largest is at least 999999&#8230; &times; 10<sup>+536,870,911</sup>. The precision is around 10<sup>5,000,000,000</sup>.</p>
+<h2>Usage</h2>
+<p><var>BigDecimals</var> are easy to use. They are value types, so you don&#8217;t have to worry about memory management. They can be used like:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">A</span><span class="o">,</span> <span class="n">B</span><span class="o">,</span> <span class="n">C</span><span class="o">:</span> <span class="n">BigDecimal</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">A</span> <span class="o">:=</span> <span class="s">&#39;1.3456e-17&#39;</span><span class="o">;</span>        <span class="c1">// exact</span>
+  <span class="n">B</span> <span class="o">:=</span> <span class="mi">123</span><span class="mf">4.197</span><span class="o">;</span>            <span class="c1">// floating point approximation</span>
+  <span class="n">C</span> <span class="o">:=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="s">&#39;3.0&#39;</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="k">string</span><span class="p">(</span><span class="n">C</span><span class="p">))</span><span class="o">;</span>
+</pre></div>
+
+<p class="notabene">While you can use a <var>BigDecimal</var> like a simple floating point type, you should note that their real memory consumption can be much higher. A <var>BigDecimal</var> only consists of a pointer and a few integers, so on your stack it won&#8217;t take up much memory, but the value it represents is allocated on the heap, and that can be many more bytes, depending on the precision of the number that is represented.</p>
+<p class="notabene"><var>BigDecimals</var> are <em>immutable</em>, so any expression or <em>public</em> function that modifies the value returns a <em>new</em> <var>BigDecimal</var>. The original is not modified.</p>
+<h3>Initialization</h3>
+<p>There are several ways to get values into a <var>BigDecimal</var>. You can use constructors, like</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">A</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="mf">1.79e308</span><span class="p">)</span><span class="o">;</span>        <span class="c1">// floating point value</span>
+<span class="n">B</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="s">&#39;1.79e308&#39;</span><span class="p">)</span><span class="o">;</span>      <span class="c1">// string (exact)</span>
+</pre></div>
+
+<p>or (implicit or explicit) conversion operators like</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">B</span> <span class="o">:=</span> <span class="s">&#39;3.141592653589793238462643383279&#39;</span><span class="o">;</span> <span class="c1">// string</span>
+<span class="n">C</span> <span class="o">:=</span> <span class="o">-</span><span class="mi">17</span><span class="o">;</span>                                <span class="c1">// integral type</span>
+<span class="n">E</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="p">(</span><span class="mf">6.345E-30</span><span class="p">)</span><span class="o">;</span>              <span class="c1">// floating point type</span>
+</pre></div>
+
+<h4>Constructors</h4>
+<p>Although <var>BigDecimal</var> is a record type and record constructors are no real constructors, and the syntax used can deceive you into thinking a <strong>new</strong> instance is allocated somewhere, I think records should have them, for initialization. But note that, if <var>A</var> is a <var>BigDecimal</var>, it doesn&#8217;t matter if you do:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">A</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="s">&#39;1.7&#39;</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>Or just:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">A</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="s">&#39;1.7&#39;</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>Both will do exactly the same and initialize A with the value 1.7.</p>
+<p>The constructors defined are:</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>constructor</b> Create(<b>const</b> UnscaledValue: BigInteger;
+  Scale: Integer); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with given unscaled value and given scale. The sign is determined by the <code>BigInteger</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> E: Extended); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given <code>Extended</code> parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> D: Double); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given <code>Double</code> parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> S: Single); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given <code>Single</code> parameter.</td>
+	</tr>
+	<tr>
+		<td class="except" colspan="2">For parameters of type <code>Extended</code>, <code>Double</code> or <code>Single</code>, an exception of type <code>EInvalidArgument</code> is raised if the parameter contains a NaN or +/- infinity.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> S: <b>string</b>); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the value that results from parsing the given <code>string</code> parameter.</td>
+	</tr>
+	<tr>
+		<td class="except" colspan="2">For a parameter of type <code>string</code>, an exception of type <code>EConvertError</code> is raised if the string cannot be parsed to a valid <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> UnscaledValue: BigInteger);
+  <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given <code>BigInteger</code> parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> U: UInt64); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given unsigned 64 bit integer parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(<b>const</b> I: Int64); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given signed 64 bit integer parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(U: UInt32); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given unsigned 32 bit integer parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>constructor</b> Create(I: Int32); <b>overload</b>;</td>
+		<td>Creates a <code>BigDecimal</code> with the same value as the given signed 32 bit integer parameter.</td>
+	</tr>
+</table>
+<div class="notabene">
+<p>It may seem convenient to use floating point types to initialize a <var>BigDecimal</var>, but note that this will not always give you what you like. There is a difference between</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">MyBigDecimal</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="mf">1.7</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>and</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">MyBigDecimal</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span><span class="s">&#39;1.7&#39;</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>The former will create a <var>BigDecimal</var> with the exact value of</p>
+<p>1.70000000000000000004336808689942017736029811203479766845703125</p>
+<p>This is due to the fact that most floating point numbers are only approximations of the decimal values you give them. The above is the exact value of the closest possible <var>Extended</var> representation of the value 1.7, so that is the value the <var>BigDecimal</var> gets too. This is not the case for the latter piece of code, using a string. It will create a <var>BigDecimal</var> with the exact value parsed from the string, i.e. 1.7 (or, to be exact, 17 &times; 10<sup>&minus;1</sup>).</p>
+<p>Note that there are values a <var>BigDecimal</var> can not represent exactly either, for instance, you cannot express 1/3 exactly in decimal notation. But while <var>Decimal</var> and <var>BigDecimal</var> are good at representing decimal values exactly, floating point types can only represent multiples of powers of two exactly, so they are fine for 0.5 (or 1/2) and 0.375 (or 3/8), but not for, e.g. 0.1 or 1.7.</p>
+<p>Another problem with floating point types is that the range of a floating point type is not equally spaced, i.e. the next representable value above 1.79e300 is not 1.79e300 + 1, it is approx. 1.79e300 + 1e264, and any value inbetween is rounded to one of these. This is not the case for <var>BigDecimal</var>. If you use <var>BigDecimal</var>, 1.79e300 + 1 = 1790000&#8230;0001 (middle part omitted for legibility), in other words, exactly 1 more than the original value. <em>There are no gaps in the range of a <var>BigDecimal</var></em>.</p>
+<p>But note that while <var>BigDecimals</var> are incredibly accurate, they are also much slower and can require a lot more memory than fixed size, hardware supported floating point types like <var>Single</var>, <var>Double</var> or <var>Extended</var>.</p>
+<p>More on floating point types in <a href="../articles/articles-floats.html">my article about them</a>.</p>
+<p><strong>If you need accurate decimal values, avoid floating point types to initialize <var>BigDecimals</var>. Use strings or predefined values instead</strong>.</p>
+</div>
+<h4>Implicit conversions and class functions</h4>
+<p>The following implicit conversion operators are defined. Implicit means that you don&#8217;t have to cast, but can, if you want to. So you can either do:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span>  <span class="n">MyBigDecimal</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="p">(</span><span class="s">&#39;3.141592&#39;</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>or you can do:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span>  <span class="n">MyBigDecimal</span> <span class="o">:=</span> <span class="s">&#39;3.141592&#39;</span><span class="o">;</span>
+</pre></div>
+
+<p>and the result will be exactly the same.</p>
+<table>
+	<tr>
+		<td class="fifty source"><b>class operator</b> Implicit(<b>const</b> E: Extended): BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with the exact value of the given Extended parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(<b>const</b> D: Double): BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with the exact value of the given Double parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(<b>const</b> S: Single): BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with the exact value of the given Single parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(<b>const</b> S: <b>string</b>): BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with the value parsed from the given string parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(
+  <b>const</b> UnscaledValue: BigInteger): BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with the value of the given BigInteger parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(<b>const</b> U: UInt64): BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with the value of the given unsigned 64 bit integer parameter.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Implicit(<b>const</b> I: Int64): BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with the value of the given signed 64 bit integer parameter.</td>
+	</tr>
+</table>
+<p>The <var>string</var> parameter can have the same contents as a floating point literal, i.e. it consists mainly of decimal digits (<var>&#8216;0&#8217;..&#8216;9&#8217;</var>), it can have at most one decimal separator (<var>&#8216;.&#8217;</var>), it can have one or more thousand separators (<var>&#8216;,&#8217;</var>, or, alternatively, <var>&#8217; &#8216;</var>), an exponent part, consisting of an <var>&#8217;e&#8217;</var> or <var>&#8216;E&#8217;</var>, an optional sign (<var>&#8216;-&#8217;</var> or <var>&#8216;+&#8217;</var>), and an exponent consisting of decimal digits. The thousand separators can be anywhere. They are simply ignored.</p>
+<p>Examples of valid strings are <var>&#8216;1&#8217;</var>, <var>&#8216;1.034&#8217;</var>, <var>&#8216;1,000,000.345&#8217;</var>, <var>&#8216;1.79e308&#8217;</var> and <var>&#8216;3,456,456.4e-13&#8217;</var>. But also <var>&#8216;1,,,2,,3.4e-99&#8217;</var>, which is simply interpreted as <var>&#8216;123.4e-99&#8217;</var>.</p>
+<p>Note, however, that trailing zeroes matter. So, while <var>&#8216;1.00&#8217;</var> and <var>&#8216;1.0000&#8217;</var> will compare as equal, they are different values. One has two, the other has four decimals, and <var>BigDecimal</var> remembers that. How this is done is explained later on (but know that the former is stored as 100 &times; 10<sup>-2</sup> while the latter is stored as 10,000 &times; 10<sup>-4</sup>, so they have different internal representations).</p>
+<h2>Internals</h2>
+<p>Before I continue with the other methods and operators, I first want to talk a little about the internals.</p>
+<p>A <var>BigDecimal</var> is a record type with only a few member fields. One is a <var>BigInteger</var>, which contains the significant digits of the <var>BigDecimal</var>. This is also called the <em>unscaled value</em> (internal field <var>FValue</var>). The other important member field is the <em>scale</em> (internal field <var>FScale</var>), which determines the power of 10 by which the unscaled value must be <em>divided</em> to get the nominal value of the <var>BigDecimal</var>. This means that a value like 1.79 is stored as an unscaled value of 179 and a scale of 2. In other words, the value is stored as 179 / 10<sup>2</sup> (which can also be seen as 179 &times; 10<sup>-2</sup>). As you see, a positive scale means dividing by a power of 10. But, unlike in my <a href="decimals.html"><var>Decimal</var></a> type, the scale can be negative too, and then you multiply by a power of 10. So 1.79e+308 is stored as an unscaled value of 179 too, but now with a scale of -306.</p>
+<p class="notabene">For what it&#8217;s worth, in many programming languages, including <em>Delphi</em>, <var>1.79e30</var> or <var>1.79e+30</var> are the usual <em>source code</em> representations of the floating point number 1.79 &times; 10<sup>30</sup>. <var>E</var> or <var>e</var> stand for &#8220;exponent&#8221;. Likewise, <var>3.45e-8</var> stands for 3.45 &times; 10<sup>&minus;8</sup> (or 0.0000000345).</p>
+<p>The usage of a scale allows <var>BigDecimals</var> to have the same nominal values but different precisions. As I said before, 1.00 and 1.0000 compare both as exactly 1, but the former has a precision of 3, while the latter has a precision of 5 digits. The former is stored as 100 /  10<sup>2</sup>, while the latter is stored as 10000 / 10<sup>4</sup>.</p>
+<p>The sign of the <var>BigDecimal</var> is simply the sign of the contained <var>BigInteger</var>.</p>
+<p>Since <var>BigInteger</var> already knows how to add, subtract, multiply or divide, these operations are done by the <var>BigIntegers</var>. This does not mean that you can simply add two values with different scales. The scale must be adjusted to the larger of the two (by multiplying the <var>BigInteger</var> of the <var>BigDecimal</var> with the smallest scale by a power of 10 and adjusting the scale accordingly). Multiplication is similar: the <var>BigIntegers</var> are multiplied and the scales are added. Division is a little more difficult. You can&#8217;t simply divide the <var>BigIntegers</var>, because 1 div 3 returns 0, and you want something like 0.3333333&#8230;. That is where <em>precision</em> comes into play. The dividend is first multiplied by 10<sup>precision</sup>, then it is divided by the divisor and the result is then rounded towards the <em>target scale</em> as much as possible. The target scale is the difference between <var>dividend.Scale</var> and <var>divisor.Scale</var>. How the rounding is done depends on the rounding mode.</p>
+<h3>Rounding and precision</h3>
+<p>First, let&#8217;s define <em>precision</em> as it is used here. Precision is the number of decimal digits the unscaled value (i.e. the <var>BigInteger</var>) represents. This is equivalent to:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="n">Precision</span> <span class="o">:=</span> <span class="n">System</span><span class="o">.</span><span class="n">Math</span><span class="o">.</span><span class="n">Ceil</span><span class="p">(</span><span class="n">UnscaledValue</span><span class="o">.</span><span class="n">BitLength</span> <span class="o">*</span> <span class="nb">Ln</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="nb">Ln</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span><span class="o">;</span>
+<span class="k">if</span> <span class="n">Precision</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">then</span>
+  <span class="n">Precision</span> <span class="o">:=</span> <span class="mi">1</span><span class="o">;</span>
+</pre></div>
+
+<p>where <var>BitLength * Ln(2) / Ln(10)</var> is equivalent to <var>Log10(N)</var>. If the <var>BigInteger</var> is 0, then the result of the first line is 0 too, but that is seen as a precision of 1 anyway. So the precision of 1.79e+308 is only 3, not 308, because the <var>BigInteger</var> is 179 and that has only three digits.</p>
+<p>Rounding is cutting off the least significant digits of a value to obtain a number with a lower precision. If the precision you need is higher than the current precison, you simply multiply the unscaled value by the necessary power of 10 and adjust the scale accordingly. No rounding is required. But if the required precision is lower, you must cut off digits at the right and sometimes, you must adjust the unscaled value to do the required rounding.</p>
+<p><var>BigDecimal</var> defines an enumeration type <var>RoundingMode</var>, which governs how values are rounded, for instance after a division. It can can have the following values:</p>
+<table>
+	<tr>
+		<td class="source">rmUp</td>
+		<td>Rounds up, away from zero</td>
+	</tr>
+	<tr>
+		<td class="source">rmDown</td>
+		<td>Rounds down towards zero, i.e. it truncates the least significant digits</td>
+	</tr>
+	<tr>
+		<td class="source">fmCeil</td>
+		<td>Rounds towards positive infinity</td>
+	</tr>
+	<tr>
+		<td class="source">rmFloor</td>
+		<td>Rounds towards negative infinity</td>
+	</tr>
+	<tr>
+		<td colspan="2">The following three modes round to the nearest digit, but if there is a tie, i.e. if the result is exactly halfway two next higher digits, they behave differently:</td>
+	</tr>
+	<tr>
+		<td class="source">rmNearestUp</td>
+		<td>Rounds to the nearest higher digit, but on a tie, it rounds to the nearest higher digit that is closer to zero</td>
+	</tr>
+	<tr>
+		<td class="source">rmNearestDown</td>
+		<td>Rounds to the nearest higher digit, but on a tie, it rounds to the nearest higher digit that is further away from zero</td>
+	</tr>
+	<tr>
+		<td class="source">rmNearestEven</td>
+		<td>Rounds to the nearest higher digit, but on a tie, it rounds towards the nearest higher even digit</td>
+	</tr>
+	<tr>
+		<td colspan="2">The following mode should only be used if you know that no rounding will take place:</td>
+	</tr>
+	<tr>
+		<td class="source">rmUnncessary</td>
+		<td>Rounding is not necessary.</td>
+	</tr>
+	<tr>
+		<td class="except" colspan="2">Raises an exception of type <code>ERoundingNecessary</code> if rounding turned out to be necessary after all.</td>
+	</tr>
+</table>
+<div class="notabene">
+<p>As you may or may not have noticed, I based most of the interface of <var>BigDecimal</var> on the Java type of the same name. There, rounding and precision are stuck together in a <var>MathContext</var> class, which must be passed in in most circumstances where rounding or a precision are required. So, in Java, to do a simple division, you either hope that the division does not cause a never-ending recurrence of digits, e.g. what happens when you divide 1 by 3, or you pass a <var>MathContext</var> with the required precision and rounding mode. Java does not have operator overloading, so that looks like:</p>
+<div class="highlight">
+<pre class="language-java" data-lang="java"><span></span><span class="n">MathContext</span> <span class="n">mc</span> <span class="o">=</span> <span class="k">new</span> <span class="n">MathContext</span><span class="o">(</span><span class="mi">20</span><span class="o">,</span> <span class="n">RoundingMode</span><span class="o">.</span><span class="na">HALF_DOWN</span><span class="o">);</span> <span class="c1">// precision, rounding mode</span>
+<span class="n">BigDecimal</span> <span class="n">monthly</span> <span class="o">=</span> <span class="n">total</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="n">fixed</span><span class="o">).</span><span class="na">divide</span><span class="o">(</span><span class="n">BigDecimal</span><span class="o">.</span><span class="na">valueOf</span><span class="o">(</span><span class="mi">12</span><span class="o">),</span> <span class="n">mc</span><span class="o">);</span>
+<span class="n">BigDecimal</span> <span class="n">additional</span> <span class="o">=</span> <span class="n">monthly</span><span class="o">.</span><span class="na">multiply</span><span class="o">(</span><span class="n">BigDecimal</span><span class="o">.</span><span class="na">valueOf</span><span class="o">(</span><span class="s">&quot;1.19&quot;</span><span class="o">)).</span><span class="na">add</span><span class="o">(</span><span class="n">BigDecimal</span><span class="o">.</span><span class="na">valueOf</span><span class="o">(</span><span class="s">&quot;3.2&quot;</span><span class="o">));</span>
+</pre></div>
+
+<p>But I wanted operator overloading, and then you can&#8217;t pass a precision or a rounding mode alongside the operands. That is why I gave <var>BigDecimal</var> two class properties for this, aptly called <var>DefaultPrecision</var> and <var>DefaultRoundingMode</var>. These contain the defaults for all <var>BigDecimal</var> operations. So in Delphi, you do:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span>  <span class="n">BigDecimal</span><span class="o">.</span><span class="n">DefaultPrecision</span> <span class="o">:=</span> <span class="mi">20</span><span class="o">;</span>
+  <span class="n">BigDecimal</span><span class="o">.</span><span class="n">DefaultRoundingMode</span> <span class="o">:=</span> <span class="n">rmNearestDown</span><span class="o">;</span>
+
+  <span class="n">Monthly</span> <span class="o">:=</span> <span class="p">(</span><span class="n">Total</span> <span class="o">+</span> <span class="n">Fixed</span><span class="p">)</span> <span class="o">/</span> <span class="mi">12</span><span class="o">;</span>
+  <span class="n">Additional</span> <span class="o">:=</span> <span class="n">Monthly</span> <span class="o">*</span> <span class="mf">1.19</span> <span class="o">+</span> <span class="mf">3.2</span><span class="o">;</span>
+</pre></div>
+
+</div>
+<h2>Back to Usage</h2>
+<h3>Mathematical operations</h3>
+<p>A type like this is of no use if you can&#8217;t calculate with it. <var>BigDecimal</var> defines the usual mathematical operators <var>+</var>, <var>-</var>, <var>*</var> and <var>/</var>. But it also defines <var>div</var> and <var>mod</var>. Of those two, the former returns an integral division result, the latter the remainder after that division. These operators have corresponding class functions as well, and the overloaded versions of these take rounding mode and precision parameters too. Here&#8217;s a table:</p>
+<table>
+	<tr>
+		<td class="fifty source" rowspan="2"><em>// Result := Left + Right;</em>
+<b>class operator</b> Add(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;</td>
+		<td>Adds two <code>BigDecimals</code>. The new scale is <code>Max(Left.Scale, Right.Scale)</code>.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EOverflow</code> is raised if the result would become too big.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><em>// Result := Left &#8211; Right;</em>
+<b>class operator</b> Subtract(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;</td>
+		<td>Subtracts two <code>BigDecimals</code>. The new scale is <code>Max(Left.Scale, Right.Scale)</code>.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EOverflow</code> is raised if the result would become too big.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="3"><em>// Result := Left * Right;</em>
+<b>class operator</b> Multiply(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;</td>
+		<td>Multiplies two <code>BigDecimals</code>. The new scale is <code>Left.Scale + Right.Scale</code>.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EOverflow</code> is raised if the result would become too big.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EUnderflow</code> is raised if the result would become too small.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="4"><em>// Result := Left / Right;</em>
+<b>class operator</b> Divide(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;</td>
+		<td>Divides two <code>BigDecimals</code>.<br><br>Uses the default precision and rounding mode to obtain the result.<br><br>The target scale is <code>Left.Scale - Right.Scale</code>. The result will approach this target scale as much as possible by removing any excessive trailing zeros.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EZeroDivide</code> is raised if the divisor is zero.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EOverflow</code> is raised if the result would become too big.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EUnderflow</code> is raised if the result would become too small.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="4"><em>// Result := Left div Right;</em>
+<b>class operator</b> IntDivide(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;</td>
+		<td>Divides two <code>BigDecimals</code> to obtain an integral result.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EZeroDivide</code> is raised if the divisor is zero.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EOverflow</code> is raised if the result would become too big.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EUnderflow</code> is raised if the result would become too small.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="4"><em>// Result := Left mod Right;</em>
+<b>class operator</b> Modulus(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;</td>
+		<td>Returns the remainder after <code>Left</code> is divided by <code>Right</code> to an integral value.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EZeroDivide</code> is raised if the divisor is zero.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EOverflow</code> is raised if the result would become too big.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EUnderflow</code> is raised if the result would become too small.</td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := -Value;</em>
+<b>class operator</b> Negative(
+  <b>const</b> Value: BigDecimal): BigDecimal;</td>
+		<td>Negates the given <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := +Value;</em>
+<b>class operator</b> Positive(
+  <b>const</b> Value: BigDecimal): BigDecimal;</td>
+		<td>Called when a <code>BigDecimal</code> is preceded by a unary <code>+</code>. Currently a no-op.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><em>// Result := Round(Value);</em>
+<b>class operator</b> Round(
+  <b>const</b> Value: BigDecimal): Int64;</td>
+		<td>Rounds the given <code>BigDecimal</code> to an <code>Int64</code>.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EConvertError</code> is raised if the result is too large to fit in an <code>Int64</code>.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><em>// Result := Trunc(Value);</em>
+<b>class operator</b> Trunc(
+  <b>const</b> Value: BigDecimal): Int64;</td>
+		<td>Truncates (rounds down towards 0) the given <code>BigDecimal</code> to an <code>Int64</code>.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EConvertError</code> is raised if the result is too large to fit in an <code>Int64</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Add(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>See <code>operator Add</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Subtract(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>See <code>operator Subtract</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Multiply(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>See <code>operator Multiply</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Divide(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>See <code>operator Divide</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Divide(
+  <b>const</b> Left, Right: BigDecimal; Precision: Integer;
+  ARoundingMode: RoundingMode): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Like <code>operator Divide</code>, but uses the given <code>Precision</code> and <code>RoundingMode</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Divide(
+  <b>const</b> Left, Right: BigDecimal;
+  Precision: Integer): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Like <code>operator Divide</code>, but uses the given <code>Precision</code> and the default rounding mode</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Divide(
+  <b>const</b> Left, Right: BigDecimal;
+  ARoundingMode: RoundingMode): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Like <code>operator Divide</code>, but uses the given <code>RoundingMode</code> and the default precision</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Negate(
+  <b>const</b> Value: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>See <code>operator Negative</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Round(
+  <b>const Value</b>: BigDecimal): Int64;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>See <code>operator Round</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Round(
+  <b>const</b> Value: BigDecimal;
+  ARoundingMode: RoundingMode): Int64;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Like <code>operator Round</code>, but uses the given <code>RoundingMode</code></td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := Left &#8211; (Left div Right) * Right;</em>
+<b>class function</b> Remainder(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;
+  <b>static</b>;</td>
+		<td>See <code>operator Modulus</code></td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Abs(
+  <b>const</b> Value: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the absolute value of the given <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Sqr(
+  <b>const</b> Value: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the square (<code>Value * Value</code>) of the given <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Sqrt(
+  <b>const</b> Value: BigDecimal;
+  Precision: Integer): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the square root of the given <code>BigDecimal</code>, using the given <code>Precision</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Sqrt(
+  <b>const</b> Value: BigDecimal): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the square root of the given BigDecimal, using the default precision.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class function</b> IntPower(
+  <b>const</b> Base: BigDecimal;
+  Exponent, Precision: Integer): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns <code>Base</code> raised to the integral power of <code>Exponent</code>, in the given <code>Precision</code>. This routine is optimized by limiting the precision of intermediate values.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EIntPowerExponent</code> is raised if the exponent is outside the range -9999999..9999999.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class function</b> IntPower(
+  <b>const</b> Base: BigDecimal;
+  Exponent: Integer): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns <code>Base</code> raised to the integral power of <code>Exponent</code>, in unlimited precision.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EIntPowerExponent</code> is raised if the exponent is outside the range -9999999..9999999.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Abs: BigDecimal; <b>overload</b>;</td>
+		<td>Returns the absolute value of the current <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Int: BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> with any fraction (digits after the decimal point) removed from the current <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Trunc: Int64;</td>
+		<td>Returns a signed 64 bit integer with any fraction (digits after the decimal point) removed from the current <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Frac: BigDecimal;</td>
+		<td>Returns a <code>BigDecimal</code> containing only the fractional part (digits after the decimal point) of the current <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> Reciprocal(Precision: Integer): BigDecimal;
+  <b>overload</b>;</td>
+		<td>Returns the reciprocal of the current <code>BigDecimal</code>, using the given <code>Precision</code>.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EZeroDivide</code> is raised if the current <code>BigDecimal</code> is zero.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> Reciprocal: BigDecimal; <b>overload</b>;</td>
+		<td>Returns the reciprocal of the current <code>BigDecimal</code>, using the default precision.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EZeroDivide</code> is raised if the current <code>BigDecimal</code> is zero.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Sqrt(Precision: Integer): BigDecimal;
+  <b>overload</b>;</td>
+		<td>Returns the square root of the current BigDecimal, with the given precision</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Sqrt: BigDecimal; <b>overload</b>;</td>
+		<td>Returns the square root of the current BigDecimal, with the default precision.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Sqr: BigDecimal; <b>overload</b>;</td>
+		<td>Returns the square (<code>Self * Self</code>) of the current <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> IntPower(
+  Exponent, Precision: Integer): BigDecimal;
+  <b>overload</b>;</td>
+		<td>Returns the current <code>BigDecimal</code> raised to the integral power of <code>Exponent</code>, in the given <code>Precision</code>.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EIntPowerExponent</code> is raised if the exponent is outside the range -9999999..9999999.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> IntPower(
+  Exponent: Integer): BigDecimal;
+  <b>overload</b>;</td>
+		<td>Returns the current <code>BigDecimal</code> raised to the integral power of <code>Exponent</code>, in unlimited precision.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EIntPowerExponent</code> is raised if the exponent is outside the range -9999999..9999999.</td>
+	</tr>
+</table>
+<h3>Comparison operations</h3>
+<p>All comparison operations base on the <var>Compare</var> function. Here they are:</p>
+<table>
+	<tr>
+		<td class="source fifty"><em>// Result := (Left &lt;= Right);</em>
+<b>class operator</b> LessThanOrEqual(
+  <b>const</b> Left, Right: BigDecimal): Boolean;</td>
+		<td>Returns <code>True</code> only if <code>Left</code> is mathematically less than or equal to <code>Right</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := (Left &lt; Right);</em>
+<b>class operator</b> LessThan(
+  <b>const</b> left, Right: BigDecimal): Boolean;</td>
+		<td>Returns <code>True</code> only if <code>Left</code> is mathematically less than <code>Right</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := (Left &gt;= Right);</em>
+<b>class operator</b> GreaterThanOrEqual(
+  <b>const</b> Left, Right: BigDecimal): Boolean;</td>
+		<td>Returns <code>True</code> only if <code>Left</code> is mathematically greater than or equal to <code>Right</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := (Left &gt; Right);</em>
+<b>class operator</b> GreaterThan(
+  <b>const</b> Left, Right: BigDecimal): Boolean;</td>
+		<td>Returns <code>True</code> only if <code>Left</code> is mathematically greater than <code>Right</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := (Left = Right);</em>
+<b>class operator</b> Equal(
+  <b>const</b> Left, Right: BigDecimal): Boolean;</td>
+		<td>Returns <code>True</code> only if <code>Left</code> is mathematically equal to <code>Right</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><em>// Result := (Left &lt;&gt; Right);</em>
+<b>class operator</b> NotEqual(
+  <b>const</b> Left, Right: BigDecimal): Boolean;</td>
+		<td>Returns <code>True</code> only if <code>Left</code> is mathematically not equal to <code>Right</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Compare(
+  <b>const</b> Left, Right: BigDecimal): TValueSign;
+  <b>static</b>;</td>
+		<td>Returns 1 if <code>Left</code> is mathematically greater than <code>Right</code>, 0 if <code>Left</code> is mathematically equal to <code>Right</code> and -1 if <code>Left</code> is mathematically less than <code>Right</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Max(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;
+  <b>static</b>;</td>
+		<td>Returns the maximum of the two given <code>BigDecimal</code> values.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> Min(
+  <b>const</b> Left, Right: BigDecimal): BigDecimal;
+  <b>static</b>;</td>
+		<td>Returns the minimum of the two given <code>BigDecimal</code> values.</td>
+	</tr>
+</table>
+<p>Just like in mathematics, <var>Compare</var> compares two values with different scale but same nominal value as equal, so</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span>  <span class="n">X</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="o">.</span><span class="n">Compare</span><span class="p">(</span><span class="s">&#39;1.10&#39;</span><span class="o">,</span> <span class="s">&#39;1.1000&#39;</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>returns 0, meaning equality. In the same sense,</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span>  <span class="n">Y</span> <span class="o">:=</span> <span class="n">BigDecimal</span><span class="p">(</span><span class="s">&#39;-1.2300&#39;</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">BigDecimal</span><span class="p">(</span><span class="s">&#39;-1.23&#39;</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p>returns <var>False</var>.</p>
+<p class="notabene">In <em>Java</em>, if two <var>BigDecimals</var> have the same nominal value, but different scales, the <var>equals()</var> function returns <var>false</var>. And if you use <var>==</var>, they must even be <em>identical</em>, i.e. have the same reference (address). To compare the numerical value of two <var>BigDecimals</var>, let&#8217;s call them <var>a</var> and <var>b</var>, you must do something like <code>areTheyEqual = (a.compareTo(b) == 0);</code>. This is not necessary for the Delphi <var>BigDecimals</var> described here. You can simply use <var>=</var> to compare two <var>BigDecimals</var> for numerical equality, even if they have different scales.</p>
+<h3>Explicit conversions</h3>
+<p>Explicit conversions were made to be silent, so if this is possible, they don&#8217;t raise exceptions. In the following piece of code (without <var>BigDecimals</var>):</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">I64</span><span class="o">:</span> <span class="kt">Int64</span><span class="o">;</span>
+  <span class="n">I32</span><span class="o">:</span> <span class="kt">Integer</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">I64</span> <span class="o">:=</span> <span class="o">-</span><span class="mi">10000000000000</span><span class="o">;</span>
+  <span class="n">I32</span> <span class="o">:=</span> <span class="kt">Integer</span><span class="p">(</span><span class="n">I64</span><span class="p">)</span><span class="o">;</span>
+</pre></div>
+
+<p><var>I32</var> ends up with a value of -1316134912, because that is the value of the low 32 bit part of the <var>Int64</var>. The same principle applies to <var>BigDecimal</var>, so instead of raising an exception because the value in the <var>BigDecimal</var> does not fit in the target type, a silent conversion is performed that makes it fit.</p>
+<table>
+	<tr>
+		<td class="source fifty" rowspan="2"><b>class operator</b> Explicit(
+  <b>const</b> Value: BigDecimal): Extended;</td>
+		<td>Returns an <code>Extended</code> with the best possible approximation of the given <code>BigDecimal</code> value.<br><br>The conversion uses the default rounding mode.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>ERoundingNecessary</code> is raised if a rounding mode <code>rmUnnecessary</code> was specified as default but rounding is necessary after all.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class operator</b> Explicit(
+  <b>const</b> Value: BigDecimal): Double;</td>
+		<td>Returns a <code>Double</code> with the best possible approximation of the given <code>BigDecimal</code> value.<br><br>The conversion uses the default rounding mode.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>ERoundingNecessary</code> is raised if a rounding mode <code>rmUnnecessary</code> was specified as default but rounding is necessary after all.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class operator</b> Explicit(
+  <b>const</b> Value: BigDecimal): Single;</td>
+		<td>Returns a <code>Single</code> with the best possible approximation of the given <code>BigDecimal</code> value.<br><br>The conversion uses the default rounding mode.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>ERoundingNecessary</code> is raised if a rounding mode <code>rmUnnecessary</code> was specified as default but rounding is necessary after all.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Value: BigDecimal): <b>string</b>;</td>
+		<td>Returns a string representation of the given BigDecimal value.<br><br>This uses <code>ToString</code>, which generally returns the shortest possible string representation of the <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Value: BigDecimal): BigInteger;</td>
+		<td>Returns a <code>BigInteger</code> with the rounded value of the given <code>BigDecimal</code>.<br><br>The conversion uses the rounding mode <code>rmDown</code>, i.e. it truncates.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Value: BigDecimal): UInt64;</td>
+		<td>Returns an unsigned 64 bit integer with the rounded value of the given <code>BigDecimal</code> value.<br><br>The conversion uses the rounding mode <code>rmDown</code>, i.e. it truncates.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class operator</b> Explicit(
+  <b>const</b> Value: BigDecimal): Int64;</td>
+		<td>Returns a signed 64 bit integer with the rounded value of the given <code>BigDecimal</code> value.<br><br>The conversion uses the rounding mode <code>rmDown</code>, i.e. it truncates.</td>
+	</tr>
+</table>
+<h3>String conversion</h3>
+<p>There are a few routines for conversion to and from a string. A valid string is like a valid floating point literal:</p>
+<ul>
+	<li>an optional sign (<var>&#8216;+&#8217;</var> or <var>&#8216;-&#8217;</var>)</li>
+	<li>a significand, consisting of
+	<ul>
+		<li>an integral part, consisting of one or more decimal digits (<var>&#8216;0&#8217;..&#8216;9&#8217;</var>)</li>
+		<li>an optional decimal point</li>
+		<li>an optional fractional part, consisting of one or more decimal digits</li>
+		<li>optional thousands separators or spaces &mdash; these are ignored</li>
+	</ul></li>
+	<li>an optional exponent, consisting of
+	<ul>
+		<li>an exponent delimiter, either <var>&#8216;e&#8217;</var> or <var>&#8216;E&#8217;</var></li>
+		<li>an optional sign (<var>&#8216;+&#8217;</var> or <var>&#8216;-&#8217;</var>)</li>
+		<li>an exponent value, consisting of one or more decimal digits</li>
+	</ul></li>
+</ul>
+<p>Here are a few examples of valid (locale invariant) strings representing a <var>BigDecimal</var>:</p>
+<table>
+	<tr>
+		<th>string</th>
+		<th>unscaled value</th>
+		<th>scale</th>
+		<td class="w"></td>
+		<th>string</th>
+		<th>unscaled value</th>
+		<th>scale</th>
+	</tr>
+	<tr>
+		<td><code>'0'</code></td>
+		<td style="text-align:right;">0</td>
+		<td style="text-align:right;">0</td>
+		<td class="w"></td>
+		<td><code>'0.00'</code></td>
+		<td style="text-align:right;">0</td>
+		<td style="text-align:right;">2</td>
+	</tr>
+	<tr>
+		<td><code>'179'</code></td>
+		<td style="text-align:right;">179</td>
+		<td style="text-align:right;">0</td>
+		<td class="w"></td>
+		<td><code>'-179'</code></td>
+		<td style="text-align:right;">-179</td>
+		<td style="text-align:right;">0</td>
+	</tr>
+	<tr>
+		<td><code>'1.79e3'</code></td>
+		<td style="text-align:right;">179</td>
+		<td style="text-align:right;">-1</td>
+		<td class="w"></td>
+		<td><code>'1.79e+3'</code></td>
+		<td style="text-align:right;">179</td>
+		<td style="text-align:right;">-1</td>
+	</tr>
+	<tr>
+		<td><code>'17.9e+7'</code></td>
+		<td style="text-align:right;">179</td>
+		<td style="text-align:right;">-6</td>
+		<td class="w"></td>
+		<td><code>'17.0'</code></td>
+		<td style="text-align:right;">170</td>
+		<td style="text-align:right;">1</td>
+	</tr>
+	<tr>
+		<td><code>'17.9'</code></td>
+		<td style="text-align:right;">179</td>
+		<td style="text-align:right;">1</td>
+		<td class="w"></td>
+		<td><code>'0.00179'</code></td>
+		<td style="text-align:right;">179</td>
+		<td style="text-align:right;">5</td>
+	</tr>
+	<tr>
+		<td><code>'-1.79e-12'</code></td>
+		<td style="text-align:right;">-179</td>
+		<td style="text-align:right;">14</td>
+		<td class="w"></td>
+		<td><code>'1,798.1e-4'</code></td>
+		<td style="text-align:right;">17981</td>
+		<td style="text-align:right;">5</td>
+	</tr>
+	<tr>
+		<td><code>'0e+7'</code></td>
+		<td style="text-align:right;">0</td>
+		<td style="text-align:right;">-7</td>
+		<td class="w"></td>
+		<td><code>'-0'</code></td>
+		<td style="text-align:right;">0</td>
+		<td style="text-align:right;">0</td>
+	</tr>
+	<tr>
+		<td><code>'123,456.78'</code></td>
+		<td style="text-align:right;">12345678</td>
+		<td style="text-align:right;">2</td>
+		<td class="w"></td>
+		<td><code>'1 234e+8'</code></td>
+		<td style="text-align:right;">1234</td>
+		<td style="text-align:right;">-8</td>
+	</tr>
+</table>
+<h4>Parsing</h4>
+<p>There are four routines for parsing a string into a <var>BigDecimal</var>. Two use the invariant format settings, where <var>&#8216;.&#8217;</var> is the decimal separator and <var>&#8216;,&#8217;</var> is the thousands separator. The other two use explicit <var>TFormatSettings</var> parameters, e.g. for Germany, where I live, I could use <var>TFormatSettings.Create(&#8216;de_DE&#8217;)</var>.</p>
+<table>
+	<tr>
+		<td class="source fifty"><b>class function</b> TryParse(
+  <b>const</b> S: <b>string</b>; <b>const</b> Settings: TFormatSettings;
+  <b>out</b> Value: BigDecimal): Boolean;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Tries to parse the given string as a <code>BigDecimal</code> into <code>Value</code>, using the given format settings.<br><br>Returns <code>True</code> if the function was successful.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class function</b> TryParse(
+  <b>const</b> S: <b>string</b>;
+  <b>out</b> Value: BigDecimal): Boolean;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Tries to parse the given string as a <code>BigDecimal</code> into <code>Value</code>, using the system invariant format settings.<br><br>Returns <code>True</code> if the function was successful.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class function</b> Parse(
+  <b>const</b> S: <b>string</b>;
+  <b>const</b> Settings: TFormatSettings): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the <code>BigDecimal</code> with a value as parsed from the given string, using the given format settings.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EConvertError</code> is raised if the string cannot be parsed to a valid <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class function</b> Parse(
+  <b>const</b> S: <b>string</b>): BigDecimal;
+  <b>overload</b>; <b>static</b>;</td>
+		<td>Returns the <code>BigDecimal</code> with a value as parsed from the given string, using the system invariant format settings.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>EConvertError</code> is raised if the string cannot be parsed to a valid <code>BigDecimal</code>.</td>
+	</tr>
+</table>
+<h4>Conversion to string</h4>
+<p>There are four routines that convert a <var>BigDecimal</var> to a string. The routines <var>ToString</var> generally return the shortest possible string representation. If necessary, the value is represented in scientific notation, i.e. with an exponent. So 1.79e30 is represented as <var>&#8216;1.79e30&#8217;</var>. The routines <var>ToPlainString</var> always use the plain notation and don&#8217;t use scientific. This means that a value of 1.79e30 is represented as <var>&#8216;1790000000000000000000000000000&#8217;</var>. But note that both representations do not lose precision, so if the precision requires thirty decimals, even <var>ToString</var> will represent all of them. An example:</p>
+<div class="highlight">
+<pre class="language-delphi" data-lang="delphi"><span></span><span class="k">var</span>
+  <span class="n">D1</span><span class="o">,</span> <span class="n">D2</span><span class="o">:</span> <span class="n">BigDecimal</span><span class="o">;</span>
+<span class="k">begin</span>
+  <span class="n">D1</span> <span class="o">:=</span> <span class="s">&#39;1.7900000000000000000000e30&#39;</span><span class="o">;</span> <span class="c1">// note: 20 trailing zeros</span>
+  <span class="n">D2</span> <span class="o">:=</span> <span class="s">&#39;1.79e30&#39;</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="nb">Format</span><span class="p">(</span><span class="s">&#39;D1 = %s, D2 = %s&#39;</span><span class="o">,</span> <span class="p">[</span><span class="n">D1</span><span class="o">.</span><span class="n">ToString</span><span class="o">,</span> <span class="n">D2</span><span class="o">.</span><span class="n">ToString</span><span class="p">]))</span><span class="o">;</span>
+  <span class="nb">Writeln</span><span class="p">(</span><span class="nb">Format</span><span class="p">(</span><span class="s">&#39;D1 = %s, D2 = %s&#39;</span><span class="o">,</span> <span class="p">[</span><span class="n">D1</span><span class="o">.</span><span class="n">ToPlainString</span><span class="o">,</span> <span class="n">D2</span><span class="o">.</span><span class="n">ToPlainString</span><span class="p">]))</span><span class="o">;</span>
+<span class="k">end</span><span class="o">;</span>
+</pre></div>
+
+<p>The output is</p>
+<div class="highlight">
+<pre class="language-text" data-lang="text"><span></span>D1 = 1.7900000000000000000000e+30, D2 = 1.79e+30
+D1 = 1790000000000000000000000000000, D2 = 1790000000000000000000000000000
+</pre></div>
+
+<p>In other words, <var>&#8216;1.7900000000000000000000e+30&#8217;</var> is the shortest representation <var>D1.ToString</var> can generate, because the trailing zeros are part of the precision and they can not be cut off.</p>
+<p class="notabene">There is a way to cut off the trailing zeros of a <var>BigDecimal</var>, using <var>RemoveTrailingZeros</var>. This is discussed later on.</p>
+<table>
+	<tr>
+		<td class="source fifty" rowspan="2"><b>function</b> ToString: <b>string</b>; <b>overload</b>;</td>
+		<td>Returns the short notation of the current <code>BigDecimal</code> in the system invariant format settings. If necessary, scientific notation is used.</td>
+	</tr>
+	<tr>
+		<td>Because this does not use <code>TFormatSettings</code>, the result is roundtrip, so it is a valid string that can be parsed using <code>Parse()</code> or <code>TryParse()</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ToString(
+  <b>const</b> Settings: TFormatSettings): <b>string</b>; <b>overload</b>;</td>
+		<td>Returns the short notation of the current <code>BigDecimal</code>, using the given <code>TFormatSettings</code> to obtain the decimal point <code>Char</code>. If necessary, scientific notation is used.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ToPlainString: <b>string</b>; <b>overload</b>;</td>
+		<td>Returns a plain string of the current <code>BigDecimal</code>, using the system invariant format settings. This plain notation is sometimes called &#8220;decimal notation&#8221;, and represents the value without the use of exponents.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ToPlainString(
+  <b>const</b> Settings: TFormatSettings): <b>string</b>; <b>overload</b>;</td>
+		<td>Returns a plain string of the current <code>BigDecimal</code>, using the given <code>TFormatSettings</code> to obtain the decimal point <code>Char</code>.</td>
+	</tr>
+</table>
+<h3>Miscellaneous functions</h3>
+<p>There are a number of functions that return information about a <var>BigDecimal</var>, or return modified versions of the original <var>BigDecimal</var>.</p>
+<h4>Rounding and scaling</h4>
+<p>Rounding and scaling are closely related. Scaling down often requires rounding. The following functions return rounded or truncated versions of the original values.</p>
+<table>
+	<tr>
+		<td class="source fifty" rowspan="4"><b>function</b> RoundTo(Digits: Integer;
+  ARoundingMode: RoundingMode): BigDecimal;
+  <b>overload</b>;</td>
+		<td>Rounds the current <code>BigDecimal</code> to a value with at most <code>Digits</code> fractional digits, using the given rounding mode. This is more or less equivalent to the <code>RoundTo</code> function for floating point types.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>ERoundingNecessary</code> is raised if a rounding mode <code>rmUnnecessary</code> was specified but rounding is necessary after all.</td>
+	</tr>
+	<tr>
+		<td>The <code>System.Math.RoundTo</code> function uses the floating point rounding mode equivalent of <code>rmNearestEven</code>, while <code>System.Math.SimpleRoundTo</code> uses the equivalent of <code>rmNearestUp</code>. This function is more versatile.</td>
+	</tr>
+	<tr>
+		<td>This is exactly equivalent to <code>RoundToScale(-Digits, ARoundingMode)</code>.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> RoundTo(Digits: Integer): BigDecimal;
+  <b>overload</b>;</td>
+		<td>Rounds the current <code>BigDecimal</code> to a value with at most <code>Digits</code> fractional digits, using the default rounding mode.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>ERoundingNecessary</code> is raised if a rounding mode <code>rmUnnecessary</code> was specified but rounding is necessary after all.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> RoundToScale(NewScale: Integer;
+  ARoundingMode: RoundingMode): BigDecimal;</td>
+		<td>Rounds the current <code>BigDecimal</code> to a value with the given scale, using the given rounding mode.</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>ERoundingNecessary</code> is raised if a rounding mode <code>rmUnnecessary</code> was specified but rounding is necessary after all.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> RoundToPrecision(
+  APrecision: Integer): BigDecimal;
+  <b>overload</b>;</td>
+		<td>Rounds the current <code>BigDecimal</code> to a certain precision (number of significant digits).</td>
+	</tr>
+	<tr>
+		<td class="except">An exception of type <code>ERoundingNecessary</code> is raised if a rounding mode <code>rmUnnecessary</code> was specified but rounding is necessary after all.</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>function</b> RemoveTrailingZeros(
+  TargetScale: Integer): BigDecimal;</td>
+		<td>Returns a new <code>BigDecimal</code> with all trailing zeroes (up to the target scale) removed from the current <code>BigDecimal</code>. No significant digits will be removed and the numerical value of the result compares as equal to the original value.<br><br><code>TargetScale</code> is the scale up to which trailing zeroes can be removed. It is possible that fewer zeroes are removed, but never more than necessary to reach the target scale.</td>
+	</tr>
+	<tr>
+		<td>Example: <code>BigDecimal('1234.5678900000').RemoveTrailingZeros(6)</code> results in <code>BigDecimal('1234.567890')</code>.</td>
+	</tr>
+</table>
+<h4>Information</h4>
+<p>The following instance methods return information about the current <var>BigDecimal</var>.</p>
+<table>
+	<tr>
+		<td class="source fifty"><b>function</b> IsZero: Boolean;</td>
+		<td>Returns <code>True</code> if the current <code>BigDecimal</code>&#8217;s value equals <code>BigDecimal.Zero</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Sign: TValueSign;</td>
+		<td>Returns the sign of the current <code>BigDecimal</code>: -1 if negative, 0 if zero, 1 if positive.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> Precision: Integer;</td>
+		<td>Returns the number of significant digits of the current <code>BigDecimal</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>function</b> ULP: BigDecimal;</td>
+		<td>Returns the unit of least precision of the current <code>BigDecimal</code>.</td>
+	</tr>
+</table>
+<h3>Properties</h3>
+<h4>Predefined BigDecimals</h4>
+<p>The unit defines a few useful constants for often needed <var>BigDecimal</var> values. These should be used preferrably to newly created <var>BigDecimals</var> with the same values. That avoids duplication of the payload of the contained <var>BigInteger</var>.</p>
+<table>
+	<tr>
+		<td class="source fifty"><b>class property</b> MinusOne: BigDecimal;</td>
+		<td>A <code>BigDecimal</code> representing -1.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> Zero: BigDecimal;</td>
+		<td>A <code>BigDecimal</code> representing 0.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> One: BigDecimal;</td>
+		<td>A <code>BigDecimal</code> representing 1.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> Two: BigDecimal;</td>
+		<td>A <code>BigDecimal</code> representing 2.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> Ten: BigDecimal;</td>
+		<td>A <code>BigDecimal</code> representing 10.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> Half: BigDecimal;</td>
+		<td>A <code>BigDecimal</code> representing 0.5.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> OneTenth: BigDecimal;</td>
+		<td>A <code>BigDecimal</code> representing 0.1.</td>
+	</tr>
+</table>
+<h4>System-wide defaults</h4>
+<p>Beside the already mentioned defaults for precision and rounding mode, there is also a default for the exponent delimiter used in string output. The default is <var>&#8216;e&#8217;</var> and not, as in most other implementations, <var>&#8216;E&#8217;</var>, because to me, a lower case letter between digits that generally have the height of upper case letters, is more clearly visible than an upper case <var>&#8216;E&#8217;</var>. In other words, I prefer <var>&#8216;1.798765432102345e+30&#8217;</var> over <var>&#8216;1.798765432102345E+30&#8217;</var>, because I find it more readable.</p>
+<table>
+	<tr>
+		<td class="source fifty"><b>class property</b> DefaultRoundingMode: RoundingMode
+  <b>read</b> &#8230; <b>write</b> &#8230;;</td>
+		<td>The rounding mode to be used if no specific mode is indicated, e.g. in expressions using overloaded operators.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>class property</b> DefaultPrecision: Integer
+  <b>read</b> &#8230; <b>write</b> &#8230;;</td>
+		<td>The (maximum) precision to be used for e.g. division if the operation would otherwise result in a non-terminating decimal expansion,
+  i.e. if there is no exact representable decimal result, e.g. when dividing <code>BigDecimal.One / BigDecimal(3)</code>, resulting in the neverending 0.3333333&#8230;</td>
+	</tr>
+	<tr>
+		<td class="source" rowspan="2"><b>class property</b> ExponentDelimiter: Char
+  <b>read</b> &#8230; <b>write</b> &#8230;;</td>
+		<td>The string to be used to delimit the exponent part in scientific notation output.</td>
+	</tr>
+	<tr>
+		<td>Currently, only <code>'e'</code> and <code>'E'</code> are allowed. Setting any other value will be ignored. The default is <code>'e'</code>.</td>
+	</tr>
+</table>
+<h4>Access to internals</h4>
+<p>The fields of a <var>BigDecimal</var> can be accessed read-only:</p>
+<table>
+	<tr>
+		<td class="source"><b>property</b> UnscaledValue: BigInteger <b>read</b> &#8230;;</td>
+		<td>The unscaled value of the current <code>BigDecimal</code>. This is the <code>BigInteger</code> that contains the
+significant digits and the sign of the <code>BigDecimal</code>. To obtain the nominal value, it is then scaled (in powers of ten) by <code>Scale</code>.</td>
+	</tr>
+	<tr>
+		<td class="source"><b>property</b> Scale: Integer <b>read</b> &#8230;;</td>
+		<td>The scale of the current <code>BigDecimal</code>. This is the power of ten by which the <code>UnscaledValue</code> must be <em>divided</em> to get the nominal value of the <code>BigDecimal</code>. If it is positive, it represents the number of digits after the decimal point. A negative scale value stands for <em>multiplying</em> by a power of ten.</td>
+	</tr>
+</table>
+<p>A negative scale my be a little hard to understand. Note that <span>1e+3</span>, which has a precision of <span>1</span>, will be represented by an <var>UnscaledValue</var> of <span>1</span>, but to make it get the value of <span>1 &times; 10<sup>3</sup></span>, the scale will have to be set to <span>-3</span>. Mathematically, that is the same as <span>1000</span>, but internally, it isn&#8217;t. That is because <span>1e+3</span> has a precision of <span>1</span>, while <span>1000</span> has a precision of <span>4</span>.</p>
+<h2>Visualizer</h2>
+<p>Since I had to write a simple parser for the debugger visualizer for <var>BigInteger</var> anyway, I amended it to parse debug output for <var>BigDecimal</var> too, so now there is a debugger visualizer for both <var>BigInteger</var> and <var>BigDecimal</var>, in the same unit. See <a href="bigintegers.html#visualizer">here</a> how to get and install it.</p>
+<p><img src="../images/bigdecimalvisualizer.png" alt="" /></p>
+<h2>Notes</h2>
+<h5>FPrecision</h5>
+<p>Currently, there is a private <var>FPrecision</var> instance field. This is meant to serve as a cache for the <var>Precision</var> function. <var>BigDecimals</var> are <em>immutable</em>, so the value of the record never changes. The idea is that if <var>FPrecision</var> is 0, it is uninitialized and the <var>Precision</var> function must calculate the precision. But once that is done, it can&#8217;t change, so it could be stored in <var>FPrecision</var> and the function could return this cached value. The problem is, however, that unlike classes, records are not zeroed out on automatic initialization. So if, in the <var>Precision</var> function, I read a value that is not 0, I can&#8217;t be sure if it was calculated before, or if it is garbage resulting from previous use of the memory. All routines that initialize or modify the internals of a new BigDecimal currently initialize <var>FPrecision</var> to 0, but the uncertainty remains.</p>
+<p>On the other hand, if you use an <var>Integer</var> or a <var>Double</var> without initializing it, you get garbage and undefined behaviour too. So I could blame undefined values of FPrecision on the same undefined behaviour you get when you don&#8217;t initialize variables of the built-in types and simply use <var>FPrecision</var> as it was intended.</p>
+<h5>Mathematics</h5>
+<p>Currently, there are no functions that provide higher mathematical functions (except <var>Sqrt</var>) for <var>BigDecimals</var>. I intend to write a new unit that provides functions like <var>Cos</var>, <var>ArcTan</var>, <var>SinH</var>, <var>Ln</var>, <var>Exp</var> or <var>Pi</var> with a set precision, but that is still in the planning stage. Such functions will probably be extremely slow, compared to hardware supported floating point, but much more accurate.</p>
+<h5>Number formatter</h5>
+<p>I also plan to implement a unit that provides a general number formatter. To this, you pass a record containing a string of digits, a scale and some more information, and it uses a format string like <var>&#8216;#,##000.e+000&#8217;</var>, more or less like Delphi&#8217;s <var>FloatToStr</var> does, to format the output. I intend to make it able to format the built-in floating point types, my <var>Decimal</var> type and my <var>BigDecimal</var> type by default, but it should also be able to format other types, if you can pass the data in the required record.</p>
+<h2>Conclusion</h2>
+<p>I hope this code is useful to you. If you use some of it, please credit me. If you modify or improve the unit, please send me the modifications at <a href="mailto:mailto:Rudy%20Velthuis%20%3Carticles@rvelthuis.de%3E?subject=BigDecimals">this e-mail address</a>.</p>
+<p>I may improve or enhance the unit myself, and I will try to post changes here. But this is not a promise. Please don&#8217;t request features.</p>
+<p><em>Rudy Velthuis</em></p>
+<div class="disclaimer">
+
+<h3>Standard Disclaimer for External Links</h3>
+
+<p>These links are being provided as a convenience and for
+informational purposes only; they do not constitute an endorsement or
+an approval of any of the products, services or opinions of the
+corporation or organization or individual. I bear no responsibility
+for the accuracy, legality or content of the external site or for that
+of subsequent links. Contact the external site for answers to
+questions regarding its content.</p>
+
+<h4>Disclaimer and Copyright</h4>
+
+<p>The coding examples presented here are for illustration purposes
+only. The author takes no responsibility for end-user use. All content
+herein is copyrighted by Rudy Velthuis, and may not be
+reproduced in any form without the author's permission. Source code
+written by Rudy Velthuis presented as download is subject to the
+license in the files.</p>
+
+</div>
+
+
+<!-- /Content -->
+
+        </div>
+
+<!-- Footer-->
+
+        <footer><div id="footer">
+          <div id="validators">
+            <a href="http://validator.w3.org/check?uri=referer">
+              <img src="../images/valid-html5.png" alt="Valid HTML 5!" height="15" width="80" /></a>
+            <a href="http://jigsaw.w3.org/css-validator/">
+              <img src="../images/valid-css.png" alt="Valid CSS!" height="15" width="80" /></a>
+
+    <!-- Begin W3Counter Secure Tracking Code -->
+
+            <script src="https://www.w3counter.com/securetracker.js"></script>
+            <script>
+            //<![CDATA[
+              w3counter(25496);
+            //]]>
+            </script>
+
+            <noscript>
+              <p style="display: inline"><a href="http://www.w3counter.com">
+                <img src="https://www.w3counter.com/tracker.php?id=25496" alt="W3Counter" />
+              </a></p>
+            </noscript>
+
+    <!-- End W3Counter Secure Tracking Code-->
+
+          </div>
+        </div></footer>
+      </div>
+
+<!-- Copyright notice and last update -->
+
+      <div id="copyright">
+        <p><img width="108" height="65" src="../images/teamb-logo.png"
+                                        title="TeamB logo" alt="TeamB logo"></p>
+          <p><a href="http://www.embarcadero.com/products/rad-studio">
+            <img src="../images/MVP_logo_Delphi_100x100_V3.jpg"
+                 alt="Embarcadero MVP for Delphi" title="MVP" /></a></p>
+        <p>
+          <span id="copy-p" class="nowrap">Copyright © 2014</span>
+          <span class="nowrap">by Rudy Velthuis</span></p>
+        <p><span id="date-p" class="nowrap"> </span></p>
+      </div>
+    </div></article>
+  </div>
+
+  <p id="back-to-top">
+    <a href="#top"><span></span>Back to top</a>
+  </p>
+
+  <script src="../js/jquery.min.js"></script>
+  <script src="../js/rdc-menu.js"></script>
+</body>
+</html>

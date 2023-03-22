@@ -12,7 +12,7 @@ Floating point arithmetic can be very useful for non-integer calculations. The f
 
 Despite the statement in the quote above, sometimes a very high precision is needed. One example are certain financial calculations. The exact calculation of annual rates might require a precision of as much as 2191 digits, [as described on this website](http://speleotrove.com/decimal/decifaq1.html#needed). The exact calculation of certain physical or mathematical constants like π or _e_ might even require a much higher precision.
 
-I already implemented something every Delphi user should have at their disposal, [`BigIntegers`](http://rvelthuis.de/programs/bigintegers.html), and now I also implemented the logical next step: BigDecimals. They are multi-precision, decimal floating point types. A few years ago, I implemented a Delphi version of the .NET-compatible [Decimal](http://rvelthuis.de/programs/decimals.html) type. BigDecimal is the big version of that, with an almost unlimited precision and almost unlimited range.
+I already implemented something every Delphi user should have at their disposal, [`BigIntegers`](https://github.com/jimmckeeth/DelphiBigNumbers/wiki/BigIntegers), and now I also implemented the logical next step: BigDecimals. They are multi-precision, decimal floating point types. A few years ago, I implemented a Delphi version of the .NET-compatible [Decimal](http://rvelthuis.de/programs/decimals.html) type. BigDecimal is the big version of that, with an almost unlimited precision and almost unlimited range.
 
 BigDecimal has a range that can vary between -536,870,912 and +536,870,912, so the tiniest value that can be represented is 1 × 10<sup>-536,870,912</sup> and the largest is at least 999999… × 10<sup>+536,870,911</sup>. The precision is around 10<sup>5,000,000,000</sup>.
 
@@ -460,7 +460,7 @@ A negative scale my be a little hard to understand. Note that 1e+3, which has a 
 
 ## Visualizer
 
-Since I had to write a simple parser for the debugger visualizer for BigInteger anyway, I amended it to parse debug output for BigDecimal too, so now there is a debugger visualizer for both BigInteger and BigDecimal, in the same unit. See [here](http://rvelthuis.de/programs/bigintegers.html#visualizer) how to get and install it.
+Since I had to write a simple parser for the debugger visualizer for BigInteger anyway, I amended it to parse debug output for BigDecimal too, so now there is a debugger visualizer for both BigInteger and BigDecimal, in the same unit. See [here](https://github.com/jimmckeeth/DelphiBigNumbers/wiki/BigIntegers#visualizer) how to get and install it.
 
 ![](http://rvelthuis.de/images/bigdecimalvisualizer.png)
 

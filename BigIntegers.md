@@ -132,7 +132,7 @@ The constructors defined are:
 
 The bytes in the byte array are considered to be in [little-endian](https://en.wikipedia.org/wiki/Endianness) [two’s complement](https://en.wikipedia.org/wiki/Two's_complement) format. That means that if the top bit of the most significant byte is set, then the value in the bytes is interpreted as negative. Say you want to pass a value of 129. Then your array must contain two bytes: $81, $00, because a single $81 is interpreted as -127. Likewise, if you want to pass -129, you must pass $7F, $FF, because $7F is interpreted as +127.
 
-Note that this is like in _C#_, which also accepts a byte array in _little-endian_ order, but unlike in _Java_, which requires a _big-endian_ byte array.
+> Note that this is like in _C#_, which also accepts a byte array in _little-endian_ order, but unlike in _Java_, which requires a _big-endian_ byte array.
 
 ##### RoundingMode
 
@@ -144,7 +144,7 @@ The global RoundingMode property governs how a Double is converted to a BigInteg
 | `rmSchool` | How I learned to round in school: any absolute fraction >= 0.5 rounds “up” (away from 0). So 1.5 rounds to 2 and -1.5 rounds to -2. But 1.49999 rounds to 1. |
 | `rmRound` | Rounds the same way as the `System.Round` function. Any (absolute) fraction > 0.5 (this excludes 0.5 itself) is rounded away from 0. So 1.5 rounds to 1, but 1.50001 rounds to 2. |
 
-Note that, due to the fact that [floating point values can only have a limited precision](http://rvelthuis.de/articles/articles-floats.html), the results may not always be what you expect. A double value like 6e30 will not result in a BigInteger with an exact value of 6000000000000000000000000000000 (a 6 with 30 zeroes), because the Double is not precise enough to hold such an exact value. The result is actually 5999999999999999556357795610624, which is the conversion of the closest a Double can get to 6e30. If you want exact values, do not use floating point values as input. Use strings or functions like BigInteger.Pow instead (see below). To obtain exactly 6e30, you can use 6 * BigInteger.Pow(10, 30).
+> Note that, due to the fact that [floating point values can only have a limited precision](http://rvelthuis.de/articles/articles-floats.html), the results may not always be what you expect. A double value like 6e30 will not result in a BigInteger with an exact value of 6000000000000000000000000000000 (a 6 with 30 zeroes), because the Double is not precise enough to hold such an exact value. The result is actually 5999999999999999556357795610624, which is the conversion of the closest a Double can get to 6e30. If you want exact values, do not use floating point values as input. Use strings or functions like BigInteger.Pow instead (see below). To obtain exactly 6e30, you can use 6 * BigInteger.Pow(10, 30).
 
 ##### IRandom and TRandom32Proc
 
@@ -337,7 +337,7 @@ Examples of valid BigInteger strings:
 | _`'%36rABCDEFGHIJKLMNOPQRSTUVWXYZ'`_ | 8337503854730415241050377135811259267835 |
 | _`'-%36Rabcdefghijklmnopqrstuvwxyz'`_ | −8337503854730415241050377135811259267835 |
 
-Seeing `'RUDYVELTHUIS'` as a valid big integer still needs some getting used to. &lt;g&gt;
+> Seeing `'RUDYVELTHUIS'` as a valid big integer still needs some getting used to. &lt;g&gt;
 
 ### Output
 

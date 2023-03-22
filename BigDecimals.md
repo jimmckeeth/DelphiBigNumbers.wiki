@@ -1,6 +1,6 @@
 # BigDecimals for Delphi
 
-Original document source: [http://rvelthuis.de/programs/bigdecimals.html](http://rvelthuis.de/programs/bigdecimals.html) 
+Original document source: [http://rvelthuis.de/programs/bigdecimals.html](http://rvelthuis.de/programs/bigdecimals.html)  
 The new canonical source for the library: https://github.com/jimmckeeth/DelphiBigNumbers  
 This library and documentation are originally by [Rudy Velthuis](http://rvelthuis.de).
 
@@ -149,7 +149,7 @@ Since BigInteger already knows how to add, subtract, multiply or divide, these o
 
 First, let’s define _precision_ as it is used here. Precision is the number of decimal digits the unscaled value (i.e. the BigInteger) represents. This is equivalent to:
 ```Delphi
- Precision := System.Math.Ceil(UnscaledValue.BitLength * Ln(2) / Ln(10));
+Precision := System.Math.Ceil(UnscaledValue.BitLength * Ln(2) / Ln(10));
 if Precision = 0 then
   Precision := 1;
 ```
@@ -165,13 +165,21 @@ BigDecimal defines an enumeration type RoundingMode, which governs how values ar
 | rmDown | Rounds down towards zero, i.e. it truncates the least significant digits |
 | fmCeil | Rounds towards positive infinity |
 | rmFloor | Rounds towards negative infinity |
-| The following three modes round to the nearest digit, but if there is a tie, i.e. if the result is exactly halfway two next higher digits, they behave differently: |     |
+
+The following three modes round to the nearest digit, but if there is a tie, i.e. if the result is exactly halfway two next higher digits, they behave differently:
+
+|     |     |
+| --- | --- |
 | rmNearestUp | Rounds to the nearest higher digit, but on a tie, it rounds to the nearest higher digit that is closer to zero |
 | rmNearestDown | Rounds to the nearest higher digit, but on a tie, it rounds to the nearest higher digit that is further away from zero |
 | rmNearestEven | Rounds to the nearest higher digit, but on a tie, it rounds towards the nearest higher even digit |
-| The following mode should only be used if you know that no rounding will take place: |     |
+
+The following mode should only be used if you know that no rounding will take place:
+
+|     |     |
+| --- | --- |
 | rmUnncessary | Rounding is not necessary. |
-| Raises an exception of type `ERoundingNecessary` if rounding turned out to be necessary after all. |     |
+|     | Raises an exception of type `ERoundingNecessary` if rounding turned out to be necessary after all. |     |
 
 > As you may or may not have noticed, I based most of the interface of BigDecimal on the Java type of the same name. There, rounding and precision are stuck together in a MathContext class, which must be passed in in most circumstances where rounding or a precision are required. So, in Java, to do a simple division, you either hope that the division does not cause a never-ending recurrence of digits, e.g. what happens when you divide 1 by 3, or you pass a MathContext with the required precision and rounding mode. Java does not have operator overloading, so that looks like:
 
@@ -204,7 +212,7 @@ A type like this is of no use if you can’t calculate with it. BigDecimal defin
 |     | An exception of type `EOverflow` is raised if the result would become too big. |
 | _// Result := Left * Right;_ **class operator** Multiply( **const** Left, Right: BigDecimal): BigDecimal; | Multiplies two `BigDecimals`. The new scale is `Left.Scale + Right.Scale`. |
 |     | An exception of type `EOverflow` is raised if the result would become too big. |
-| An exception of type `EUnderflow` is raised if the result would become too small. |
+|     | An exception of type `EUnderflow` is raised if the result would become too small. |
 | _// Result := Left / Right;_ **class operator** Divide( **const** Left, Right: BigDecimal): BigDecimal; | Divides two `BigDecimals`.  <br>  <br>Uses the default precision and rounding mode to obtain the result.  <br>  <br>The target scale is `Left.Scale - Right.Scale`. The result will approach this target scale as much as possible by removing any excessive trailing zeros. |
 |     | An exception of type `EZeroDivide` is raised if the divisor is zero. |
 |     | An exception of type `EOverflow` is raised if the result would become too big. |
@@ -329,9 +337,8 @@ There are a few routines for conversion to and from a string. A valid string is 
 
 Here are a few examples of valid (locale invariant) strings representing a BigDecimal:
 
-|     |     |     |     |     |     |     |
-| --- | --- | --- | --- | --- | --- | --- |
 | string | unscaled value | scale |     | string | unscaled value | scale |
+| --- | --- | --- | --- | --- | --- | --- |
 | `'0'` | 0   | 0   |     | `'0.00'` | 0   | 2   |
 | `'179'` | 179 | 0   |     | `'-179'` | -179 | 0   |
 | `'1.79e3'` | 179 | -1  |     | `'1.79e+3'` | 179 | -1  |
@@ -462,7 +469,7 @@ A negative scale my be a little hard to understand. Note that 1e+3, which has a 
 
 Since I had to write a simple parser for the debugger visualizer for BigInteger anyway, I amended it to parse debug output for BigDecimal too, so now there is a debugger visualizer for both BigInteger and BigDecimal, in the same unit. See [here](https://github.com/jimmckeeth/DelphiBigNumbers/wiki/BigIntegers#visualizer) how to get and install it.
 
-![](http://rvelthuis.de/images/bigdecimalvisualizer.png)
+![BigDecimals Visualizer](https://user-images.githubusercontent.com/821930/226780063-41475888-6e1b-4fd7-a86d-2db0e5fc0073.png)
 
 ## Notes
 

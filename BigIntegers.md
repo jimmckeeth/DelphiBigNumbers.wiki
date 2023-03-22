@@ -10,7 +10,7 @@ This library and documentation are originally by Rudy Velthuis.
 
 On many occasions, I missed a BigInteger type in Delphi. I wanted to have a type with which you could do simple things like:
 
-```
+```Delphi
 var
   A, B, C, D: BigInteger;
 begin
@@ -46,13 +46,15 @@ Note that I wrote this all on my own. I did not use any code from other implemen
 Uninstalling can be done by removing the _CompilerSpeedPack64.dll_ entry from the _HKEY\_CURRENT\_USER\\Software\\Embarcadero\\BDS\\20.0\\Experts_ key in the registry (use regedit.exe).
 
 Alternatively, you can compile code for the Win64 target with a _PUREPASCAL_ define by adding following code in _Velthuis.BigIntegers.pas_:
-```
+
+```Delphi
 { $DEFINE PUREPASCAL}
 
 {$IF not defined(PUREPASCAL) and defined(WIN64)}
 {$DEFINE PUREPASCAL}
 {$IFEND}
 ```
+
 Without this speedpack, the assemblers all work fine and there is no problem.
 
 ## The BigInteger type
@@ -69,19 +71,19 @@ The main thing about a BigInteger is that there is a very low chance (virtually 
 
 Unfortunately, there is no way to define a large integer literal like:
 
-```
+```Delphi
  B := 3141592653589793238462643383279;
 ```
 
 But yet, there are several ways to get values into a BigInteger. You can use constructors, like
 
-```
+```Delphi
  A := BigInteger.Create(17);
 ```
 
 or (implicit or explicit) conversion operators like
 
-```
+```Delphi
 B := '3141592653589793238462643383279'; // string
 C := -17;                               // integral type
 E := BigInteger(6e30);                  // floating point type
@@ -89,7 +91,7 @@ E := BigInteger(6e30);                  // floating point type
 
 or functions and expressions like
 
-```
+```Delphi
  D := 6 * BigInteger.Pow(10, 30);        // 6 * 10^30 exactly, unlike the floating point
                                         // value 6e30 which is only an approximation.
 ```
@@ -98,13 +100,13 @@ or functions and expressions like
 
 Although BigInteger is a record type and record constructors are no real constructors, and the syntax used can deceive you into thinking a **new** instance is allocated somewhere, I think records should have them, for initialization. But note that it doesn’t matter if you do:
 
-```
+```Delphi
  A := BigInteger.Create(17);
 ```
 
 Or just:
 
-```
+```Delphi
  A.Create(17);
 ```
 
@@ -153,11 +155,13 @@ I was not sure how to generate a random BigInteger. Other languages seem to use 
 ###### TRandom32Proc
 
 RAD Studio 10.3 Rio introduced a different concept. It lets you define your own custom pseudo-random number generators, using procedural types:
-```
+
+```Delphi
 type
   TRandom32Proc = function: UInt32;
   TRandomizeProc = procedure(NewSeed: UInt64);
 ```
+
 Random, respectively Randomize call these functions. You can supply your own implementations without having to change any code that calls these runtime functions.
 
 If these types are not defined in System.pas, the unit defines them. The type is used by the Create(NumBits, Random) constructor to generate a random BigInteger of the desired bit size.
@@ -165,7 +169,8 @@ If these types are not defined in System.pas, the unit defines them. The type is
 #### Implicit conversions and class functions
 
 To get a value into a BigInteger, you don’t have to use constructors. There are implicit operators that allow you to assign several integer types directly, for instance:
-```
+
+```Delphi
 var
   A, B, C: BigInteger;
 begin
@@ -174,28 +179,33 @@ begin
   C := -$8000000;
   D := BigInteger(Pi * 1e20);
 ```
+
 Another way is to use functions like Pow(), e.g.
-```
+
+```Delphi
 var
   A: BigInteger;
 begin
   A := BigInteger.Pow(10, 85); // 10^85
 ```
+
 The most convenient way, however, to get a well-defined big number into a BigInteger is to use its string parsing capabilities, which also allow you to assign a string, like so:
-```
+
+```Delphi
 var
   A, B: BigInteger;
 begin
   A := '671998030559713968361666935769';
   B := '-$2940C583C5C79C8A70261FEE080A73B5B23556A5CF802BAB81DB08546F3623D5';
 ```
+
 #### Numeric base
 
 Besides parsing simple decimal numbers like the ones in the code snippet above, the parser can do a bit more. But I will first have to explain the numeric base. This is the base used for text input as well as text output of a BigInteger. I guess everyone knows decimal (base 10) numbers like 1000 or -17. But in Delphi, we know hexadecimal numbers (base 16) too, like $7F00. Some languages, like _C_ or _Java_, also know octal (base 8), in the form 017 which is the same as 1*8 + 7, or decimal 15. The BigIntegers unit knows a bit more. It can have any default base from 2 to 36 (where base 36 has the “digits” 0..9 and A..Z, where A=10 and Z=35). You can set or query the default base by accessing the BigInteger.Base class property. That it is a class property means that it is the same for all BigIntegers.
 
 The default numeric base affects input and output. So if you do:
 
-```
+```Delphi
 var
   A, B: BigInteger;
 begin
@@ -207,16 +217,21 @@ begin
 
 The output is:
 
-` A in decimal is: 256`
+```
+A in decimal is: 256
+```
 
 BigInteger knows a few shortcut methods for the most usual base values, so instead of writing
-```
+
+```Delphi
  BigInteger.Base := 16;
 ```
+
 you can write
-```
+```Delphi
  BigInteger.Hex;
 ```
+
 The convenience methods are:
 
 | Name | Base value |     |
@@ -260,7 +275,7 @@ I made sure that simple numbers starting with a ‘0’ are not automatically re
 
 An example:
 
-```
+```Delphi
 procedure Test;
 var
   A: BigInteger;
@@ -504,7 +519,7 @@ For what it’s worth: for _negative_ values, these methods can be slow (because
 
 Note that the above does not mean that the size of a BigInteger is always expanded if you access a bit past its size. Say, you have a BigInteger like this:
 
-```
+```Delphi
 var
   Q1, Q2: BigInteger;
 begin
@@ -512,7 +527,7 @@ begin
 ```
 
 The two’s complement value of that is `$FFFFFFEE`, or `$FFFFFFFFFFFFFFEE` or even more $F‘s in front, because the value is negative. In other words, in two’s complement, any bit beyond the most significant bit of a negative value is regarded as being set (and likewise, any bit beyond the most significant bit of a positive value or 0 is regarded as being clear). So doing:
-```
+```Delphi
    Q2 := Q1.SetBit(100000);
 ```
 does not return a different value, because, in two’s complement, bit 100000 is regarded as being set anyway. The result is still -$12, so in this case, SetBit simply returns Self.
@@ -543,11 +558,11 @@ The following properties are defined by a BigInteger. Apart from the last one, B
 ## Conditional defines
 
 The following conditional defines can be used. Note that some are off by default. This is reflected in the source file, e.g. the conditional PUREPASCAL is easily turned off by turning
-```
+```Delphi
 {$DEFINE PUREPASCAL}
 ```
 into a mere comment:
-```
+```Delphi
  { $DEFINE PUREPASCAL}
 ```
 
@@ -559,7 +574,7 @@ into a mere comment:
 | `EXPERIMENTAL` | This conditional is can be used to shield off working code to do experiments. See text box below. |
 
 During development, I use the Experimental conditional to shield off existing and working (but perhaps too slow) code from experimental code, by doing something like this:
-```
+```Delphi
   {$IFDEF Experimental}
     // ... the new, experimental code
   {$ELSE !Experimental}
@@ -580,7 +595,7 @@ The internal format of a BigInteger is quite simple. It consists of two **privat
 Note that FSize is not two’s complement either. The lower bits are unsigned, and the sign bit has no relation to them. So negating a BigInteger is as simple as flipping the top bit of FSize.
 
 In the above, the term “limb” is used a few times. A TLimb is one of the elements of the array that forms the magnitude of the BigInteger. It is declared as:
-```
+```Delphi
  type
   PLimb = ^TLimb;
   TLimb = type UInt32;
@@ -626,7 +641,8 @@ As described above, if the RESETSIZE conditional is defined, the internal Compac
 The methods and operators of BigInteger follow the COW principle. This means that if you just assign one BigInteger to another, only a shallow copy is made. The FData pointer is copied and its reference count is updated, but the entire contents of the FData are not copied. Because of this, several BigIntegers with the same value can share one FData array. Only if one of these BigIntegers is about to be modified, a new copy of the data for that BigInteger is made, while the others can still reference the original FData.
 
 An example:
-```
+
+```Delphi
 var
   A, B, C, D: BigInteger;
 begin
@@ -647,7 +663,7 @@ In assembler, on some “older” CPUs, certain loop code combining the opcodes 
 I coded routines (using LEA and JECXZ/JRCXZ instead of INC/DEC/JNE) that avoid that problem, but on CPUs that do not have the problem, these modified routines are a bit slower than the “plain” routines. So now, at startup, the unit determines, with a few timing loops, which of the routines it should use: the plain ones or the modified ones. So, on CPUs that are not affected, plain code using INC/DEC/JNE is used. That is faster than the modified procedures. But on older, affected CPUs, modified code using LEA/JECXZ is used. On these CPUs, the modified code is **much** faster than the plain code. At the moment, only code for addition and subtration is different. The problem does not occur in other routines, probably because in these routines another instruction (e.g. ADD or CMP) will set the full flags register before it is read.
 
 But every now and then, due to unexpected events happening that mess up the timing, the decision taken by the unit can be wrong, or you may have other reasons to choose one implementation over the other. For that, you can use:
-```
+```Delphi
 BigInteger.AvoidPartialFlagsStall(True); // True to make BigInteger use modified routines,
                                          // False to make it use plain ones.
                                          // Omit routine to keep the setting the unit

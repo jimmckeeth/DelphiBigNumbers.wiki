@@ -1,5 +1,6 @@
 # BigIntegers for Delphi
 
+Original source: [http://rvelthuis.de/programs/bigintegers.html](http://rvelthuis.de/programs/bigintegers.html)
 The new canonical source is [https://github.com/jimmckeeth/DelphiBigNumbers](https://github.com/jimmckeeth/DelphiBigNumbers)
 
 ## BigIntegers
@@ -647,7 +648,7 @@ As I explained already, bitwise operators like and, or and xor use two’s compl
 
 All the time when working, to find the numeric value of a BigInteger, let’s call it X, in the debugger, I had to either add a watch entry with X.ToString, or I had to run a little piece of code. So I decided to write a _debugger visualizer_ for it. Here you can see it in action:
 
-![](http://rvelthuis.de/images/bigintegervisualizer.png)
+![Big Integer Visualizer](https://user-images.githubusercontent.com/821930/226773171-5ddd7264-7768-4dd1-9e45-5dd626f70a0e.png)
 
 Here value A, which was initialized with the string above it, is displayed in the tooltip.
 

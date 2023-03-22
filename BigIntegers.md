@@ -2,7 +2,7 @@
 
 Original document source: [http://rvelthuis.de/programs/bigintegers.html](http://rvelthuis.de/programs/bigintegers.html)  
 The new canonical source for the library: [https://github.com/jimmckeeth/DelphiBigNumbers](https://github.com/jimmckeeth/DelphiBigNumbers)
-This library and documentation are originally by Rudy Velthuis.
+This library and documentation are originally by [Rudy Velthuis](http://rvelthuis.de).
 
 ## BigIntegers
 
@@ -33,7 +33,7 @@ I have been thinking of using the [GNU multi-precision library](https://gmplib.o
 
 I initially modelled it after the .NET System.Numerics.BigInteger type, but took up influences from other languages with built-in BigIntegers, like _Common Lisp_, _Python_ and _Java_. And yet I think I managed to make it as “Delphi-like” as possible. It is described below.
 
-In the course of writing this, I had to implement a few other things, which can be useful on their own too. For the most up-to-date version, download from [GitHub](https://github.com/rvelthuis/BigNumbers).
+> In the course of writing this, I had to implement a few other things, which can be useful on their own too. For the most up-to-date version, download from [GitHub](https://github.com/rvelthuis/BigNumbers).
 
 Take a look at my [BigDecimal implementation](http://rvelthuis.de/programs/bigdecimals.html) too. It uses BigIntegers for most of the hard work. It can also be found on _GitHub_.
 

@@ -35,7 +35,7 @@ I initially modelled it after the .NET System.Numerics.BigInteger type, but took
 
 > In the course of writing this, I had to implement a few other things, which can be useful on their own too. For the most up-to-date version, download from [GitHub](https://github.com/rvelthuis/BigNumbers).
 
-Take a look at my [BigDecimal implementation](http://rvelthuis.de/programs/bigdecimals.html) too. It uses BigIntegers for most of the hard work. It can also be found on _GitHub_.
+> Take a look at my [BigDecimal implementation](**http://rvelthuis.de/programs/bigdecimals.html**) too. It uses BigIntegers for most of the hard work. It can also be found on _GitHub_.
 
 Note that I wrote this all on my own. I did not use any code from other implementations, but I did implement algorithms described in papers from, for instance, _Burnikel and Ziegler_, _Karatsuba_, etc.
 

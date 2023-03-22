@@ -1,5 +1,3 @@
-# Floating point numbers — Sand or dirt
-
 > Floating point numbers are like piles of sand; every time you move
 > them around, you lose a little sand and pick up a little dirt. — Brian
 > Kernighan and P.J. Plauger

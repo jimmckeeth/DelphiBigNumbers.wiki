@@ -1,10 +1,10 @@
-# Decimals unit
+> **Note:** _The Decimals unit is not part of the DelphiBigNumbers library, and this article is only included for completeness._
 
 To calculate non-integral numbers, most programming languages provide
 floating point types. These are usually fast, because they often are
 FPU-supported, but there are quite a few problems with their accuracy.
 More about the problems you can expect can be found in my article about
-[Floating Point Numbers](../articles/articles-floats.html).
+[Floating Point Numbers](https://github.com/jimmckeeth/DelphiBigNumbers/wiki/Floating-point-numbers-%E2%80%94-Sand-or-dirt).
 
 In Microsoft .NET, there is a type, called `Decimal` that is not
 FPU-supported, but very accurate in a defined range. The `Decimals` unit
